@@ -15,7 +15,6 @@ from starlette.middleware.sessions import SessionMiddleware
 from quiz_core import (
     IDENTITY_LABEL,
     IDENTITY_PLACEHOLDER,
-    IS_SAP_ID_MODE,
     PASSWORD_MIN_LENGTH,
     authenticate_user,
     delete_user,
@@ -63,8 +62,18 @@ if not SECRET_KEY:
 QUIZ_SESSION_COOKIE = "qsid"
 QUIZ_DONE_COOKIE = "quiz_done"
 
+# Mark cookies Secure only when the app is served over HTTPS. render.yaml sets
+# COOKIE_SECURE=1; local `uvicorn server:app` over http://localhost leaves it
+# off so login still works during development.
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes")
+
+# Surfaced by /healthz so a deploy can be confirmed as the expected revision.
+APP_VERSION = "1.1.0"
+
 app = FastAPI(docs_url=None, redoc_url=None)
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax")
+app.add_middleware(
+    SessionMiddleware, secret_key=SECRET_KEY, same_site="lax", https_only=COOKIE_SECURE
+)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.mount("/assets", StaticFiles(directory=str(BASE_DIR / "assets")), name="assets")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -171,13 +180,6 @@ def _record_finish(finished):
         complete_attempt(*finished)
 
 
-def _finish_session(session, auto):
-    with _sessions_lock:
-        finished = _mark_finished(session, auto)
-    _record_finish(finished)
-    _save_session(session)
-
-
 def _sweep_sessions():
     """Scores attempts whose deadline has passed but were never submitted
     (tab closed, phone locked, network dropped) so they show up as
@@ -247,6 +249,61 @@ def _current_user(request: Request):
     return request.session.get("user")
 
 
+def _session_belongs_to_user(request: Request, session):
+    """A quiz session may only be used by the account that started it.
+
+    The qsid cookie alone is not enough: on a shared browser the next person
+    could otherwise be dropped into the previous person's quiz and result.
+    """
+    user = _current_user(request)
+    return bool(user) and session.get("identifier") == user["username"]
+
+
+def _clear_quiz_cookie(response):
+    response.delete_cookie(QUIZ_SESSION_COOKIE, path="/")
+    return response
+
+
+def _home_redirect(request: Request):
+    """Redirect to /, normalising the quiz-session cookie for the account that
+    just signed in.
+
+    A qsid belonging to someone else is dropped (shared browser). If the
+    signed-in account still has an unfinished attempt in memory -- phone died,
+    new browser, or the other person used this browser in between -- it is
+    reattached so the attempt can be resumed instead of being stranded.
+    """
+    response = RedirectResponse("/", status_code=303)
+    user = _current_user(request)
+    if not user:
+        return response
+
+    sid, session = _get_quiz_session(request)
+    if session and session.get("identifier") == user["username"]:
+        return response
+
+    if session:
+        _clear_quiz_cookie(response)
+
+    with _sessions_lock:
+        match = next(
+            (
+                s
+                for s in _QUIZ_SESSIONS.values()
+                if s.get("identifier") == user["username"]
+                and not s["finished"]
+                and s.get("deadline", 0) > time.time()
+            ),
+            None,
+        )
+    if match:
+        response.set_cookie(
+            QUIZ_SESSION_COOKIE, match["sid"], httponly=True, samesite="lax",
+            secure=COOKIE_SECURE, max_age=(match.get("duration") or get_quiz_duration()) + 600,
+        )
+    return response
+
+
 def _start_context(request: Request, **extra):
     user = _current_user(request)
     attempt = None
@@ -273,9 +330,16 @@ def _start_context(request: Request, **extra):
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
     sid, session = _get_quiz_session(request)
-    if session and not session["finished"]:
+    if session and not session["finished"] and _session_belongs_to_user(request, session):
         return RedirectResponse("/quiz", status_code=303)
-    return templates.TemplateResponse(request, "start.html", _start_context(request))
+    response = templates.TemplateResponse(request, "start.html", _start_context(request))
+    # A different signed-in account is using this browser: drop the leftover
+    # session cookie. If nobody is signed in, keep it so the owner can log
+    # back in and resume; /quiz itself still refuses to show it to anyone else.
+    user = _current_user(request)
+    if session and user and session.get("identifier") != user["username"]:
+        _clear_quiz_cookie(response)
+    return response
 
 
 @app.post("/register", response_class=HTMLResponse)
@@ -305,7 +369,7 @@ def register(
             request.session["user"] = {
                 "username": clean_username, "first_name": clean_first, "last_name": clean_last,
             }
-            return RedirectResponse("/", status_code=303)
+            return _home_redirect(request)
         errors["username_error"] = "That username is already taken. Pick another one or log in."
     return templates.TemplateResponse(
         request, "start.html", _start_context(request, tab="register", form=form, **errors)
@@ -323,7 +387,7 @@ def login(request: Request, username: str = Form(""), password: str = Form("")):
     request.session["user"] = {
         "username": user["username"], "first_name": user["first_name"], "last_name": user["last_name"],
     }
-    return RedirectResponse("/", status_code=303)
+    return _home_redirect(request)
 
 
 @app.post("/logout")
@@ -354,6 +418,11 @@ def quiz_start(request: Request):
         return templates.TemplateResponse(request, "start.html", _start_context(request, error=error))
 
     duration = get_quiz_duration()
+    # Load the questions before reserving the attempt. If a bank file is
+    # unreadable, the participant gets an error but NOT a permanent
+    # "in_progress" row they could never complete or retry.
+    questions = sample_quiz_questions()
+
     # start_attempt is atomic on its own (Mongo unique index / JSON file
     # lock), so it doesn't need _sessions_lock -- keeps Atlas latency out
     # of everyone else's answers.
@@ -369,7 +438,6 @@ def quiz_start(request: Request):
 
     sid = secrets.token_urlsafe(24)
     now = time.time()
-    questions = sample_quiz_questions()
     session = {
         "sid": sid,
         "identifier": user["username"],
@@ -389,7 +457,8 @@ def quiz_start(request: Request):
 
     response = RedirectResponse("/quiz", status_code=303)
     response.set_cookie(
-        QUIZ_SESSION_COOKIE, sid, httponly=True, samesite="lax", max_age=duration + 600
+        QUIZ_SESSION_COOKIE, sid, httponly=True, samesite="lax",
+        secure=COOKIE_SECURE, max_age=duration + 600,
     )
     return response
 
@@ -398,7 +467,16 @@ def quiz_start(request: Request):
 def quiz_page(request: Request):
     sid, session = _get_quiz_session(request)
     if session is None:
-        return RedirectResponse("/", status_code=303)
+        return _clear_quiz_cookie(RedirectResponse("/", status_code=303))
+
+    user = _current_user(request)
+    if not user or user["username"] != session["identifier"]:
+        response = RedirectResponse("/", status_code=303)
+        # Different account on this browser: discard the leftover session.
+        # Logged out (no user): keep it so the owner can log back in and resume.
+        if user:
+            _clear_quiz_cookie(response)
+        return response
 
     ctx = {
         "has_logo": HAS_LOGO,
@@ -453,7 +531,7 @@ def _apply_answer(session, index, option):
 async def quiz_answer(request: Request):
     """Background sync of a single answer (fire-and-forget from the page)."""
     sid, session = _get_quiz_session(request)
-    if session is None:
+    if session is None or not _session_belongs_to_user(request, session):
         return JSONResponse({"ok": False, "lost": True})
     data = await _read_json(request)
     changed = False
@@ -472,8 +550,10 @@ async def quiz_finish(request: Request):
     """Final submit (last question answered, or timer ran out). Carries all
     answers so anything whose background sync was lost still counts."""
     sid, session = _get_quiz_session(request)
-    if session is None:
-        return Response(status_code=200, headers={"X-Quiz-Redirect": "/"})
+    if session is None or not _session_belongs_to_user(request, session):
+        return _clear_quiz_cookie(
+            Response(status_code=200, headers={"X-Quiz-Redirect": "/"})
+        )
     data = await _read_json(request)
     answers = data.get("answers") if isinstance(data.get("answers"), list) else []
     with _sessions_lock:
@@ -495,8 +575,16 @@ async def quiz_finish(request: Request):
 async def set_quiz_done_cookie(request: Request, call_next):
     response = await call_next(request)
     sid, session = _get_quiz_session(request)
-    if session and session["finished"] and request.cookies.get(QUIZ_DONE_COOKIE) is None:
-        response.set_cookie(QUIZ_DONE_COOKIE, "1", max_age=60 * 60 * 24 * 30, samesite="lax")
+    if (
+        session
+        and session["finished"]
+        and _session_belongs_to_user(request, session)
+        and request.cookies.get(QUIZ_DONE_COOKIE) is None
+    ):
+        response.set_cookie(
+            QUIZ_DONE_COOKIE, "1", max_age=60 * 60 * 24 * 30,
+            samesite="lax", secure=COOKIE_SECURE,
+        )
     return response
 
 
@@ -569,7 +657,7 @@ def admin_login(request: Request, passcode: str = Form("")):
             "has_logo": HAS_LOGO,
             "error": "Admin access is disabled: the ADMIN_KEY environment variable is not set.",
         })
-    if hmac.compare_digest(passcode, ADMIN_KEY):
+    if hmac.compare_digest(passcode.encode("utf-8"), ADMIN_KEY.encode("utf-8")):
         request.session["is_admin"] = True
         return RedirectResponse("/admin", status_code=303)
     return templates.TemplateResponse(request, "admin_login.html", {
@@ -630,6 +718,10 @@ def admin_reveal(request: Request, revealed: str = Form("false")):
 def admin_duration(request: Request, duration: int = Form(...)):
     if not _require_admin(request):
         return RedirectResponse("/admin/login", status_code=303)
+    if not (10 <= duration <= 3600):
+        return templates.TemplateResponse(request, "admin.html", _admin_context({
+            "error": "Quiz duration must be between 10 and 3600 seconds.",
+        }))
     set_quiz_duration(duration)
     return RedirectResponse("/admin", status_code=303)
 
@@ -668,6 +760,10 @@ def admin_export(request: Request):
 async def admin_restore(request: Request, file: UploadFile = File(...), confirm: str = Form("")):
     if not _require_admin(request):
         return RedirectResponse("/admin/login", status_code=303)
+    if confirm != "yes":
+        return templates.TemplateResponse(request, "admin.html", _admin_context({
+            "error": "Tick the confirmation box before restoring.",
+        }))
     row_count, error = restore_results_from_csv(await file.read())
     extra = {"error": error} if error else {"success": f"Restored {row_count} result(s)."}
     return templates.TemplateResponse(request, "admin.html", _admin_context(extra))
@@ -688,6 +784,10 @@ def admin_add_result(
     clean_last, last_error = validate_name(last_name)
     clean_identifier, identifier_error = validate_identifier(identifier)
     error = first_error or last_error or identifier_error
+    if not error and not (0 <= score <= QUESTIONS_PER_QUIZ):
+        error = f"Score must be between 0 and {QUESTIONS_PER_QUIZ}."
+    if not error and not (0 <= time_taken <= 86400):
+        error = "Time taken must be between 0 and 86400 seconds."
     if not error:
         error = add_result(
             clean_first, clean_last, clean_identifier, score, QUESTIONS_PER_QUIZ, time_taken, _now_str()
@@ -712,6 +812,10 @@ def admin_edit_result(
     clean_last, last_error = validate_name(last_name)
     clean_identifier, identifier_error = validate_identifier(identifier)
     error = first_error or last_error or identifier_error
+    if not error and not (0 <= score <= QUESTIONS_PER_QUIZ):
+        error = f"Score must be between 0 and {QUESTIONS_PER_QUIZ}."
+    if not error and not (0 <= time_taken <= 86400):
+        error = "Time taken must be between 0 and 86400 seconds."
     if not error:
         error = update_result_by_identifier(
             old_identifier, clean_first, clean_last, clean_identifier, score, QUESTIONS_PER_QUIZ, time_taken
@@ -753,4 +857,8 @@ def admin_delete_user(request: Request, username: str):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "version": APP_VERSION,
+        "commit": os.environ.get("RENDER_GIT_COMMIT", "")[:7],
+    }
