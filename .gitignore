@@ -9,9 +9,15 @@ __pycache__/
 .venv/
 venv/
 
-# Runtime data (question banks and settings remain tracked)
+# Runtime data (public question banks and settings remain tracked)
 data/results.json
 data/results_backup_*.json
 data/users.json
 data/quiz_sessions.json*
 data/quiz_sessions/
+
+# Internal Cisco security banks. Unused in the public (username) edition, so
+# they stay out of this public repository. Only needed if IDENTITY_MODE=sap_id
+# is run locally; keep the files beside the app but never commit them.
+data/security_ftd_questions.json
+data/security_identity_cloud_questions.json
