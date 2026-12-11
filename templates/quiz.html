@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="quiz-compact-header">
+    {% if has_logo %}<img src="/assets/CODC_30_transparent.png" class="quiz-compact-logo" alt="logo">{% endif %}
+    HCLTech | Cisco: 30 Years of Partnership &ndash; Tech Quiz Challenge
+</div>
+
+<div class="quiz-sticky">
+    <div class="metrics-row">
+        <div class="metric">
+            <div class="metric-value" id="timer-value">{% if finished %}Done{% else %}--:--{% endif %}</div>
+            <div class="metric-label">Time</div>
+        </div>
+        <div class="metric">
+            <div class="metric-value" id="answered-value">{% if finished %}{{ total }}{% else %}0{% endif %}/{{ total }}</div>
+            <div class="metric-label">Answered</div>
+        </div>
+        <div class="metric">
+            <div class="metric-value metric-ellipsis">{{ identifier }}</div>
+            <div class="metric-label">{{ identity_label }}</div>
+        </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:{% if finished %}100{% else %}0{% endif %}%"></div></div>
+</div>
+
+<div id="question-area">
+{% if finished %}
+{% include "partials/result.html" %}
+{% else %}
+<div class="question-card">
+    <div class="category-pill" id="q-category"></div>
+    <div class="question-text" id="q-text">Loading…</div>
+</div>
+<div class="options-grid" id="q-options" role="radiogroup"></div>
+<div class="nav-actions">
+    <button type="button" id="submit-btn" class="btn btn-primary btn-block" disabled>Next &rarr;</button>
+</div>
+<div class="sync-note" id="sync-note" hidden>Submitting&hellip;</div>
+{% endif %}
+</div>
+
+{% if not finished %}
+<script id="quiz-data" type="application/json">{{ quiz_payload | tojson }}</script>
+<script>
+(function () {
+    // All questions are already in the page (without correct answers), so
+    // switching questions never waits on the network. Each answer is synced
+    // to the server in the background; the final submit carries every answer
+    // so a dropped background request can't lose one. Scoring is server-side.
+    var data = JSON.parse(document.getElementById("quiz-data").textContent);
+    var questions = data.questions;
+    var answers = data.answers.slice();
+    var total = questions.length;
+    var LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+    var deadline = (Date.now() / 1000) + {{ remaining }};
+    var finishing = false;
+    var selected = null;
+    var index = answers.indexOf(null);
+    if (index === -1) index = total - 1;
+
+    var el = {
+        area: document.getElementById("question-area"),
+        cat: document.getElementById("q-category"),
+        text: document.getElementById("q-text"),
+        opts: document.getElementById("q-options"),
+        btn: document.getElementById("submit-btn"),
+        note: document.getElementById("sync-note"),
+        timer: document.getElementById("timer-value"),
+        answered: document.getElementById("answered-value"),
+        progress: document.getElementById("progress-fill")
+    };
+
+    function post(url, body, keepalive) {
+        return fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(body),
+            credentials: "same-origin",
+            keepalive: !!keepalive
+        });
+    }
+
+    function updateProgress() {
+        var n = answers.filter(function (a) { return a !== null; }).length;
+        el.answered.textContent = n + "/" + total;
+        el.progress.style.width = (total ? n / total * 100 : 0) + "%";
+    }
+
+    function select(i) {
+        selected = i;
+        var labels = el.opts.querySelectorAll(".option-label");
+        labels.forEach(function (l, j) {
+            l.classList.toggle("selected", j === i);
+            l.setAttribute("aria-checked", j === i ? "true" : "false");
+        });
+        el.btn.disabled = false;
+    }
+
+    function render() {
+        var q = questions[index];
+        selected = null;
+        el.cat.textContent = q.category;
+        el.text.textContent = "Q" + (index + 1) + ". " + q.question;
+        el.opts.textContent = "";
+        q.options.forEach(function (opt, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "option-label";
+            b.setAttribute("role", "radio");
+            b.setAttribute("aria-checked", "false");
+            var badge = document.createElement("span");
+            badge.className = "option-badge";
+            badge.textContent = LETTERS[i] || "";
+            var t = document.createElement("span");
+            t.className = "option-text";
+            t.textContent = opt;
+            var c = document.createElement("span");
+            c.className = "option-check";
+            c.textContent = "✓";
+            b.appendChild(badge); b.appendChild(t); b.appendChild(c);
+            b.addEventListener("click", function () { select(i); });
+            el.opts.appendChild(b);
+        });
+        el.btn.disabled = true;
+        el.btn.innerHTML = index === total - 1 ? "Submit Quiz" : "Next &rarr;";
+        updateProgress();
+        window.scrollTo(0, 0);
+    }
+
+    function next() {
+        if (finishing || selected === null) return;
+        var option = questions[index].options[selected];
+        answers[index] = option;
+        // Fire-and-forget: the UI never waits for this.
+        post("/quiz/answer", {index: index, option: option}, true).catch(function () {});
+        if (index >= total - 1) { finish(false); return; }
+        index += 1;
+        render();
+    }
+
+    function showResult(html) {
+        clearInterval(interval);
+        window.removeEventListener("beforeunload", confirmLeave);
+        el.timer.textContent = "Done";
+        el.timer.classList.remove("timer-amber", "timer-red");
+        el.answered.textContent = total + "/" + total;
+        el.progress.style.width = "100%";
+        el.area.innerHTML = html;
+        window.scrollTo(0, 0);
+    }
+
+    function finish(timeout, attempt) {
+        if (finishing && !attempt) return;
+        finishing = true;
+        attempt = attempt || 1;
+        el.btn.disabled = true;
+        el.opts.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+        el.note.hidden = false;
+        el.note.textContent = attempt > 1 ? "Network is slow, retrying…" : "Submitting…";
+        post("/quiz/finish", {answers: answers, timeout: !!timeout})
+            .then(function (r) {
+                var redirect = r.headers.get("X-Quiz-Redirect");
+                if (redirect) { window.removeEventListener("beforeunload", confirmLeave); window.location = redirect; return; }
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.text().then(showResult);
+            })
+            .catch(function () {
+                // Keep retrying -- answers are safe in memory and the server
+                // accepts them for a grace period / scores what it already has.
+                setTimeout(function () { finish(timeout, attempt + 1); }, Math.min(1000 * attempt, 4000));
+            });
+    }
+
+    function formatTime(t) {
+        var m = Math.floor(t / 60), s = t % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+    function tick() {
+        var remaining = Math.max(0, deadline - Date.now() / 1000);
+        el.timer.textContent = formatTime(Math.ceil(remaining));
+        el.timer.classList.toggle("timer-red", remaining < 15);
+        el.timer.classList.toggle("timer-amber", remaining >= 15 && remaining < 45);
+        if (remaining <= 0 && !finishing) finish(true);
+    }
+
+    function confirmLeave(e) { e.preventDefault(); e.returnValue = ""; return ""; }
+    window.addEventListener("beforeunload", confirmLeave);
+
+    el.btn.addEventListener("click", next);
+    var KEYS = {"1": 0, "2": 1, "3": 2, "4": 3, "a": 0, "b": 1, "c": 2, "d": 3};
+    document.addEventListener("keydown", function (e) {
+        if (finishing) return;
+        var k = e.key.toLowerCase();
+        if (k in KEYS && KEYS[k] < questions[index].options.length) { select(KEYS[k]); e.preventDefault(); }
+        else if (k === "enter") { next(); e.preventDefault(); }
+    });
+
+    render();
+    var interval = setInterval(tick, 250);
+    tick();
+})();
+</script>
+{% endif %}
+{% endblock %}

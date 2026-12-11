@@ -1,0 +1,412 @@
+[
+  {
+    "question": "SSE: Why is \"Split-Tunneling\" required for ZTNA?",
+    "options": [
+      "To reduce cloud load.",
+      "To allow local LAN printer/VOIP traffic to bypass the proxy.",
+      "To improve user privacy.",
+      "Required by regulation."
+    ],
+    "answer": "To allow local LAN printer/VOIP traffic to bypass the proxy."
+  },
+  {
+    "question": "AnyConnect Head-end selection fails.",
+    "options": [
+      "XML profile unreachable.",
+      "DNS failover.",
+      "Local routing loop.",
+      "Certificate mismatch."
+    ],
+    "answer": "XML profile unreachable."
+  },
+  {
+    "question": "ZTNA: The browser returns \"502 Bad Gateway.\"",
+    "options": [
+      "App server is down.",
+      "Connector is not reaching the server.",
+      "Connector is not reaching the Cloud.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "DNS Layer Security: Why doesn't it block HTTPS requests for hidden subdomains?",
+    "options": [
+      "It doesn't see the full URL path.",
+      "It ignores HTTPS.",
+      "Subdomain isn't logged.",
+      "Need IP layer enforcement."
+    ],
+    "answer": "It doesn't see the full URL path."
+  },
+  {
+    "question": "User identity (SGT) is missing in Umbrella logs.",
+    "options": [
+      "ISE user-identity sync is not configured on the gateway.",
+      "Traffic is bypassing the tunnel.",
+      "User is not in AD.",
+      "FTD is not passing SID."
+    ],
+    "answer": "ISE user-identity sync is not configured on the gateway."
+  },
+  {
+    "question": "FTD + ISE: User is quarantined in ISE. Why is the session still \"Active\" on FTD?",
+    "options": [
+      "CoA didn't trigger the FTD to drop the session.",
+      "The FTD does not receive ISE CoA packets.",
+      "The user's session is an \"authorized\" flow in FTD.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Which is the most \"Secure\" way to authenticate ZTNA?",
+    "options": [
+      "Password + MFA.",
+      "Certificate + MFA.",
+      "Biometrics only.",
+      "Token only."
+    ],
+    "answer": "Certificate + MFA."
+  },
+  {
+    "question": "FTD/Umbrella: What is the difference between \"IP Enforcement\" and \"DNS Enforcement\"?",
+    "options": [
+      "IP enforcement is for non-DNS traffic (e.g., direct IP access).",
+      "DNS is for domain blocking.",
+      "IP enforcement provides better security.",
+      "Both A and B."
+    ],
+    "answer": "Both A and B."
+  },
+  {
+    "question": "High Latency in a 100Gbps FTD inspection environment. What to check?",
+    "options": [
+      "MTU mismatch between ingress/egress.",
+      "Buffer bloat in the switch.",
+      "Snort CPU saturation.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "FTD Cluster: You perform an upgrade. One unit fails to rejoin the cluster. Logs show \"Cluster: member rejected due to config mismatch.\" What is the most granular config difference that causes this?",
+    "options": [
+      "Interface IP.",
+      "Snort 3 engine version.",
+      "Inspection policy rule-order mismatch.",
+      "MTU size difference on the HA link."
+    ],
+    "answer": "Inspection policy rule-order mismatch."
+  },
+  {
+    "question": "FTD: A user is getting \"TCP Reset\" on an encrypted flow. Snort 3 shows no alerts. Why?",
+    "options": [
+      "Snort is bypassing the flow.",
+      "The \"Strict TCP Normalization\" policy is dropping segments out-of-order.",
+      "The flow is being handled by a different Snort instance.",
+      "The session was not in the flow table."
+    ],
+    "answer": "The \"Strict TCP Normalization\" policy is dropping segments out-of-order."
+  },
+  {
+    "question": "FTD Multi-Instance: Instance A is fine; Instance B is dropping traffic. Where do you check the \"Global\" shared buffers?",
+    "options": [
+      "show cluster info.",
+      "show hardware fabric usage.",
+      "show service-module statistics.",
+      "None; buffers are per-instance."
+    ],
+    "answer": "show hardware fabric usage."
+  },
+  {
+    "question": "You have \"FastPath\" enabled. How do you verify if a specific flow is truly being accelerated?",
+    "options": [
+      "show conn.",
+      "show flow-offload statistics.",
+      "show snort stats.",
+      "Packet tracer."
+    ],
+    "answer": "show flow-offload statistics."
+  },
+  {
+    "question": "FTD: Why does a GRE tunnel inside an IPsec tunnel sometimes fail on FTD?",
+    "options": [
+      "MTU fragmentation.",
+      "FTD doesn't support nested tunnels.",
+      "The inner GRE header isn't inspected.",
+      "Protocol 47 is blocked by default."
+    ],
+    "answer": "MTU fragmentation."
+  },
+  {
+    "question": "ISE + FTD: User moves from Wired to WiFi. Why does the session persist on FTD?",
+    "options": [
+      "SXP propagation hasn't updated the FTD.",
+      "FTD still has the old IP-to-SGT mapping.",
+      "FTD relies on ISE to notify it via a separate protocol (pxGrid).",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Umbrella + FTD SIG: User traffic is getting \"403 Forbidden\" from the Cloud Proxy.",
+    "options": [
+      "Policy misconfiguration.",
+      "User identity missing.",
+      "Certificate expiration on the FTD tunnel.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Why is a \"Service Interface\" required for inspection of traffic between two VLANs on the same FW?",
+    "options": [
+      "To avoid asymmetric routing.",
+      "To force packets through the Snort 3 engine.",
+      "Because L2 switching is bypassed.",
+      "To support NAT."
+    ],
+    "answer": "To force packets through the Snort 3 engine."
+  },
+  {
+    "question": "ISE + TrustSec: What is \"VLAN-to-SGT\" mapping?",
+    "options": [
+      "Assigning an SGT based on the ingress VLAN ID.",
+      "Replacing SXP.",
+      "Used for guest access only.",
+      "A way to bypass NAC."
+    ],
+    "answer": "Assigning an SGT based on the ingress VLAN ID."
+  },
+  {
+    "question": "FTD HA: Does \"Wait for sync\" prevent split-brain?",
+    "options": [
+      "Yes, it forces one unit to wait for the other.",
+      "No, it only synchronizes state.",
+      "Only if the heartbeat is separate from the sync.",
+      "It has no effect."
+    ],
+    "answer": "Yes, it forces one unit to wait for the other."
+  },
+  {
+    "question": "Umbrella: How does it handle \"Search Engine\" privacy?",
+    "options": [
+      "It doesn't.",
+      "It uses Google SafeSearch enforcement.",
+      "It blocks all searches.",
+      "It forces Bing."
+    ],
+    "answer": "It uses Google SafeSearch enforcement."
+  },
+  {
+    "question": "FTD: \"Strict\" vs \"Loose\" TCP path.",
+    "options": [
+      "Loose allows out-of-order segments; Strict does not.",
+      "Strict is faster.",
+      "Loose bypasses NAT.",
+      "There is no such setting."
+    ],
+    "answer": "Loose allows out-of-order segments; Strict does not."
+  },
+  {
+    "question": "Which ISE node does the Profiling?",
+    "options": [
+      "MNT.",
+      "PSN.",
+      "PAN.",
+      "Any node with the \"Profiler\" service."
+    ],
+    "answer": "Any node with the \"Profiler\" service."
+  },
+  {
+    "question": "AnyConnect: What happens if the XML profile is corrupted?",
+    "options": [
+      "Client fails to start.",
+      "Client uses hardcoded defaults.",
+      "Client reverts to the last valid profile.",
+      "Client refuses to connect."
+    ],
+    "answer": "Client refuses to connect."
+  },
+  {
+    "question": "SXP: How to prevent SXP loops?",
+    "options": [
+      "Use SXP version 4.",
+      "Use a central ISE node.",
+      "Use SXP \"Loopback\" detection.",
+      "SXP doesn't loop."
+    ],
+    "answer": "Use SXP version 4."
+  },
+  {
+    "question": "ZTNA Connector scaling.",
+    "options": [
+      "Add more connectors to an \"App Group.\"",
+      "Scale vertically.",
+      "Cannot scale.",
+      "Add more apps."
+    ],
+    "answer": "Add more connectors to an \"App Group.\""
+  },
+  {
+    "question": "Which is the primary protocol for FTD high-speed state sync?",
+    "options": [
+      "TCP.",
+      "UDP.",
+      "Proprietary L2 (VLAN tagged).",
+      "IPsec."
+    ],
+    "answer": "Proprietary L2 (VLAN tagged)."
+  },
+  {
+    "question": "FTD: You observe packet loss in a high-throughput environment, but show cpu is at 30%. show snort stats shows low drops. Where is the bottleneck?",
+    "options": [
+      "Snort engine thread affinity.",
+      "Hardware ASIC FastPath saturation.",
+      "Memory buffer bloat at the ingress interface.",
+      "Management plane interruption."
+    ],
+    "answer": "Hardware ASIC FastPath saturation."
+  },
+  {
+    "question": "ISE: EAP-TLS handshake fails exactly at the Client Hello. Why?",
+    "options": [
+      "The certificate chain on the ISE is missing an intermediate.",
+      "The client certificate is revoked in the CRL.",
+      "The client supports only TLS 1.3, but ISE is locked to 1.2.",
+      "RADIUS shared secret mismatch."
+    ],
+    "answer": "The client supports only TLS 1.3, but ISE is locked to 1.2."
+  },
+  {
+    "question": "ZTNA: User cannot reach an app. Connector is up, Cloud Proxy shows success, but App server shows \"Connection Reset by Peer.\" What is the issue?",
+    "options": [
+      "Connector cannot route to App IP.",
+      "App server firewall blocks the Connector's IP.",
+      "ZTNA Cloud proxy is failing.",
+      "DNS loop."
+    ],
+    "answer": "App server firewall blocks the Connector's IP."
+  },
+  {
+    "question": "FTD: A cluster member fails to join. Logs show \"Cluster: member rejected: policy version mismatch.\" You just synced. Why?",
+    "options": [
+      "A background Snort 3 policy push occurred while the member was booting.",
+      "MTU settings differ.",
+      "Interface IDs are swapped.",
+      "Time synchronization failure."
+    ],
+    "answer": "A background Snort 3 policy push occurred while the member was booting."
+  },
+  {
+    "question": "Umbrella SIG: Tunnel up, but DNS traffic resolves to local IP. Why?",
+    "options": [
+      "DNS traffic is excluded from SIG tunnel selectors.",
+      "Tunnel MTU is too small.",
+      "Umbrella SIG doesn't support DNS.",
+      "AnyConnect is overriding the local DNS."
+    ],
+    "answer": "DNS traffic is excluded from SIG tunnel selectors."
+  },
+  {
+    "question": "ISE: Profiling probe \"SNMP\" is missing data. Why?",
+    "options": [
+      "RO Community string mismatch.",
+      "Switch CPU overload.",
+      "ISE service node isn't listed as an SNMP trap host.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "FTD: NAT-T and ESP packets. Why would ESP pass but IKE fail?",
+    "options": [
+      "IKE is UDP; ESP is Protocol 50.",
+      "IKE uses Port 500/4500, ESP uses no port.",
+      "FTD drops Protocol 50 by default in some zones.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "ISE: TrustSec/SGT. SXP V4 loop prevention - how does it work?",
+    "options": [
+      "Peer ID tracking in SXP packets.",
+      "SGT Tag TTL.",
+      "SXP doesn't loop.",
+      "MAC address validation."
+    ],
+    "answer": "Peer ID tracking in SXP packets."
+  },
+  {
+    "question": "AnyConnect: Why does the tunnel disconnect when a user switches from WiFi to Ethernet?",
+    "options": [
+      "\"Always-On\" VPN configuration.",
+      "Session IP mismatch on FTD.",
+      "Certificate re-validation.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "FTD: \"Loose\" TCP path. What is the security impact?",
+    "options": [
+      "Allows non-RFC compliant TCP states (e.g., re-used sequence numbers).",
+      "Increases performance by 20%.",
+      "Disables Snort inspection.",
+      "There is no security impact."
+    ],
+    "answer": "Allows non-RFC compliant TCP states (e.g., re-used sequence numbers)."
+  },
+  {
+    "question": "ISE: CoA disconnect is sent, but user stays connected. Why?",
+    "options": [
+      "Switch doesn't support CoA.",
+      "Port is \"Sticky.\"",
+      "Endpoint is \"Fast-Roaming\" (802.11r).",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Cloud Security: Umbrella SIG throughput bottleneck.",
+    "options": [
+      "Cloud Proxy instance limits.",
+      "Tunnel MTU fragmentation.",
+      "Max concurrent tunnels per head-end.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "FTD Snort 3: Why would daq-mode inline be slower than daq-mode passive?",
+    "options": [
+      "Inline requires re-packetization.",
+      "Inline forces the thread to wait for a return packet.",
+      "Inline bypasses the ASIC.",
+      "Passive is always faster."
+    ],
+    "answer": "Inline forces the thread to wait for a return packet."
+  },
+  {
+    "question": "ISE: RADIUS attribute 25 (Class). Why is it critical?",
+    "options": [
+      "It carries the session ID for CoA.",
+      "It tells the switch the VLAN ID.",
+      "It's used for internal ISE tracking.",
+      "It's unused."
+    ],
+    "answer": "It carries the session ID for CoA."
+  },
+  {
+    "question": "FTD: High-Availability failover sync state FAILED. Check:",
+    "options": [
+      "Interface physical status.",
+      "HA interface latency.",
+      "Policy version sync.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  }
+]

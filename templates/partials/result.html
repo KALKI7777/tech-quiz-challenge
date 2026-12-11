@@ -1,0 +1,22 @@
+{% if oob %}
+<div class="metric-value" id="answered-value" hx-swap-oob="true">{{ total }}/{{ total }}</div>
+<div class="progress-fill" id="progress-fill" hx-swap-oob="true" style="width:100%"></div>
+<div class="metric-value" id="timer-value" hx-swap-oob="true">Done</div>
+{% endif %}
+
+<div class="app-subtitle" style="margin-bottom:6px;">Session complete &mdash; {{ name }} scored {{ score }}/{{ total }}.</div>
+<div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:10px;">{{ identity_label }}: {{ identifier }} &bull; Time taken: {{ time_taken }}s</div>
+<div class="progress-track"><div class="progress-fill" style="width:{{ (score / total * 100) if total else 0 }}%"></div></div>
+
+{% for item in review %}
+<div class="result-item {{ 'correct' if item.correct else 'incorrect' }}">
+    <div class="result-q">Q{{ loop.index }}. {{ item.question }}</div>
+    {% if item.correct %}
+    <div class="result-ans">Your answer: {{ item.user_answer }}</div>
+    {% else %}
+    <div class="result-ans">Your answer: {{ item.user_answer or '— no answer —' }} &nbsp;|&nbsp; Correct answer: {{ item.correct_answer }}</div>
+    {% endif %}
+</div>
+{% endfor %}
+
+<div class="info-banner">Your result is recorded &mdash; check the <a href="/leaderboard">Leaderboard</a> to see your standing. Each username gets one attempt.</div>

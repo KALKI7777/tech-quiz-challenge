@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h1>Admin Panel</h1>
+    <form method="post" action="/admin/logout"><button type="submit" class="btn btn-secondary">Log Out</button></form>
+</div>
+
+{% if success %}<div class="success-banner">{{ success }}</div>{% endif %}
+{% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+
+<h3>Leaderboard Reveal</h3>
+{% if revealed %}
+<div class="success-banner">Leaderboard is LIVE &mdash; participants can see the podium.</div>
+<form method="post" action="/admin/reveal"><input type="hidden" name="revealed" value="false">
+<button type="submit" class="btn btn-primary">&#128274; Lock Leaderboard (Hide from Participants)</button></form>
+{% else %}
+<div class="info-banner">Leaderboard is hidden &mdash; participants see a teaser screen.</div>
+<form method="post" action="/admin/reveal"><input type="hidden" name="revealed" value="true">
+<button type="submit" class="btn btn-primary">&#127881; Announce Winners &amp; Reveal Leaderboard</button></form>
+{% endif %}
+
+<hr class="divider">
+
+<h3>Quiz Schedule</h3>
+{% if not schedule.enforced %}
+<div class="error-banner">Schedule is OFF &mdash; anyone can start the quiz at any time. Turn it back on before the event.</div>
+{% elif schedule.current %}
+<div class="success-banner">Quiz is OPEN now ({{ schedule.current.date_label }}, {{ schedule.current.time_label }} {{ schedule.tz_label }}).</div>
+{% elif schedule.next %}
+<div class="info-banner" style="margin-top:0; margin-bottom:14px;">Quiz is CLOSED. Next slot: {{ schedule.next.date_label }}, {{ schedule.next.time_label }} {{ schedule.tz_label }}.</div>
+{% else %}
+<div class="info-banner" style="margin-top:0; margin-bottom:14px;">Quiz is CLOSED. All slots have ended.</div>
+{% endif %}
+<p style="color:var(--text-muted); font-size:0.9rem;">Participants can only <em>start</em> the quiz inside a slot. Anyone who starts before a slot ends gets the full quiz duration. Times are {{ schedule.tz_label }}. One slot per line: <code>YYYY-MM-DD HH:MM - HH:MM</code>.</p>
+<form method="post" action="/admin/schedule" style="max-width:420px;">
+    <div class="field">
+        <label for="windows">Quiz slots</label>
+        <textarea id="windows" name="windows" rows="4" style="width:100%; font-family:monospace;">{{ windows_text }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Save schedule</button>
+</form>
+<form method="post" action="/admin/schedule/enforce" style="margin-top:10px;">
+    {% if schedule.enforced %}
+    <input type="hidden" name="enforced" value="false">
+    <button type="submit" class="btn btn-secondary" onclick="return confirm('Open the quiz to everyone regardless of the schedule? (Use only for testing.)');">Turn schedule OFF (open anytime &mdash; testing only)</button>
+    {% else %}
+    <input type="hidden" name="enforced" value="true">
+    <button type="submit" class="btn btn-primary">Turn schedule ON</button>
+    {% endif %}
+</form>
+
+<hr class="divider">
+
+<h3>Quiz Timer</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Applies to participants who start after you change it. Anyone already taking the quiz keeps the time they started with.</p>
+<form method="post" action="/admin/duration" style="max-width:240px; display:flex; gap:10px; align-items:end;">
+    <div class="field" style="margin-bottom:0;">
+        <label for="duration">Quiz duration (seconds)</label>
+        <input type="number" id="duration" name="duration" min="10" max="3600" step="5" value="{{ duration }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Update Timer</button>
+</form>
+
+<hr class="divider">
+
+<h3>Backup &amp; Restore</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Free hosting tiers may wipe the data disk on restart or redeploy. Download a backup during the event, and restore it here if that happens.</p>
+<a href="/admin/export.csv" class="btn btn-secondary">Download results (CSV)</a>
+<form method="post" action="/admin/restore" enctype="multipart/form-data" style="margin-top:14px; max-width:420px;">
+    <div class="field">
+        <label for="restore_file">Restore from a previously downloaded CSV</label>
+        <input type="file" id="restore_file" name="file" accept=".csv">
+    </div>
+    <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">
+        <input type="checkbox" name="confirm" value="yes" required> I understand this replaces all current results.
+    </label>
+    <button type="submit" class="btn btn-primary">Restore from file</button>
+</form>
+
+<hr class="divider">
+
+<h3>Registered Accounts ({{ users|length }})</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Participants create their own account (username, first/last name, password). Passwords are stored only as secure hashes &mdash; nobody, including you, can read them. If someone forgets theirs, set a new one here and tell them privately.</p>
+{% if not users %}
+<div class="info-banner">No accounts yet.</div>
+{% else %}
+{% for u in users %}
+<details style="margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 14px;">
+    <summary style="cursor:pointer;">{{ u.first_name }} {{ u.last_name }} | @{{ u.username }} | joined {{ u.created_at }}</summary>
+    <form method="post" action="/admin/users/{{ u.username }}/password" style="margin-top:12px; display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+        <div class="field" style="margin-bottom:0; flex:1 1 200px;">
+            <label>New password (min {{ password_min_length }} chars)</label>
+            <input type="text" name="new_password" minlength="{{ password_min_length }}" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Reset password</button>
+    </form>
+    <form method="post" action="/admin/users/{{ u.username }}/delete" style="margin-top:8px;"
+          onsubmit="return confirm('Delete account @{{ u.username }}? They will need to register again.');">
+        <button type="submit" class="btn btn-secondary">Delete account</button>
+    </form>
+</details>
+{% endfor %}
+{% endif %}
+
+<hr class="divider">
+
+<h3>Add a participant / score</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Use this if someone's attempt wasn't recorded due to a network glitch or miscommunication.</p>
+<form method="post" action="/admin/results/add">
+    <div class="credentials-row">
+        <div class="field"><label>First Name</label><input type="text" name="first_name"></div>
+        <div class="field"><label>Last Name</label><input type="text" name="last_name"></div>
+        <div class="field"><label>{{ identity_label }}</label><input type="text" name="identifier"></div>
+    </div>
+    <div class="credentials-row">
+        <div class="field"><label>Score</label><input type="number" name="score" min="0" max="{{ questions_per_quiz }}" value="0"></div>
+        <div class="field"><label>Time taken (s)</label><input type="number" name="time_taken" min="0" step="0.5" value="0"></div>
+    </div>
+    <button type="submit" class="btn btn-primary">Add entry</button>
+</form>
+
+<hr class="divider">
+
+<h3>Participants &amp; Scores</h3>
+{% if not results %}
+<div class="info-banner">No attempts recorded yet.</div>
+{% else %}
+<div class="metrics-row">
+    <div class="metric"><div class="metric-value">{{ results|length }}</div><div class="metric-label">Total attempts</div></div>
+    <div class="metric"><div class="metric-value">{{ unique_count }}</div><div class="metric-label">Unique participants</div></div>
+</div>
+
+<div class="table-scroll"><table>
+    <tr><th>Name</th><th>{{ identity_label }}</th><th>Status</th><th>Score</th><th>Time Taken (s)</th><th>Date</th></tr>
+    {% for r in results %}
+    <tr>
+        <td>{{ r.name }}</td><td>{{ r.identifier }}</td><td>{{ r.status }}</td>
+        <td>{{ r.score }}/{{ r.total }}</td><td>{{ r.time_taken }}</td><td>{{ r.timestamp }}</td>
+    </tr>
+    {% endfor %}
+</table></div>
+
+<h3>Edit or remove an entry</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Fix a wrong score/name, or delete an entry recorded by mistake.</p>
+{% for r in results %}
+<details style="margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 14px;">
+    <summary style="cursor:pointer;">{{ r.name }} | @{{ r.identifier }} | {{ r.score }}/{{ r.total }} | {{ r.timestamp }}</summary>
+    <form method="post" action="/admin/results/{{ r.identifier }}/edit" style="margin-top:12px;">
+        <div class="credentials-row">
+            <div class="field"><label>First Name</label><input type="text" name="first_name" value="{{ r.first_name }}"></div>
+            <div class="field"><label>Last Name</label><input type="text" name="last_name" value="{{ r.last_name }}"></div>
+            <div class="field"><label>{{ identity_label }}</label><input type="text" name="identifier" value="{{ r.identifier }}"></div>
+        </div>
+        <div class="credentials-row">
+            <div class="field"><label>Score</label><input type="number" name="score" min="0" max="{{ r.total }}" value="{{ r.score }}"></div>
+            <div class="field"><label>Time taken (s)</label><input type="number" name="time_taken" min="0" step="0.5" value="{{ r.time_taken }}"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+    </form>
+    <form method="post" action="/admin/results/{{ r.identifier }}/delete" style="margin-top:8px;">
+        <button type="submit" class="btn btn-secondary">Delete entry</button>
+    </form>
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "partials/header.html" %}
+
+<h2>Organizer Access</h2>
+{% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+<form method="post" action="/admin/login" style="max-width:320px;">
+    <div class="field">
+        <label for="passcode">Admin Passcode</label>
+        <input type="password" id="passcode" name="passcode" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Log In</button>
+</form>
+<p><a href="/">&larr; Back to quiz</a></p>
+{% endblock %}

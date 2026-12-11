@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "partials/header.html" %}
+
+<div class="nav-row">
+    <a class="nav-link" href="/">Take Quiz</a>
+    <span class="nav-link active">Leaderboard</span>
+</div>
+
+{% if not revealed %}
+<div class="teaser-card">
+    <div class="teaser-title">&#127937; Assessment in Progress</div>
+    <div class="teaser-message">Scores are being tallied by the evaluation committee.
+    The official podium and final leaderboard will be revealed live shortly!</div>
+</div>
+<div class="metric" style="margin-top:16px; max-width:240px;">
+    <div class="metric-value">{{ completed_count }}</div>
+    <div class="metric-label">Participants completed so far</div>
+</div>
+
+{% elif not completed_results %}
+<div class="info-banner">No one has completed the quiz yet.</div>
+
+{% else %}
+<div class="podium-section-title">Top Performers</div>
+<div class="podium-row">
+    {% for rank_idx, r in [(1, second), (0, first), (2, third)] %}
+        {% if r %}
+        <div class="podium-card podium-{{ ['1st','2nd','3rd'][rank_idx] }}">
+            <div class="podium-badge">{{ ['\U0001F451','\U0001F948','\U0001F949'][rank_idx] }}</div>
+            <div class="podium-place-label">{{ ['1st Place','2nd Place','3rd Place'][rank_idx] }}</div>
+            <div class="podium-name">{{ r.name }}</div>
+            <div class="podium-pill-row">
+                <span class="podium-pill">{{ r.score }}/{{ r.total }}</span>
+                <span class="podium-pill">{{ r.time_taken }}s</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="podium-card podium-placeholder {{ ['','silver','bronze'][rank_idx] }}">
+            <div class="podium-badge">{{ ['\U0001F451','\U0001F948','\U0001F949'][rank_idx] }}</div>
+            <div class="podium-place-label">{{ ['1st Place','2nd Place','3rd Place'][rank_idx] }} - Awaiting Competitor</div>
+        </div>
+        {% endif %}
+    {% endfor %}
+</div>
+
+{% if remaining %}
+<h3>Full Rankings</h3>
+<table>
+    <tr><th>Rank</th><th>Participant Name</th><th>{{ identity_label }}</th><th>Score (/{{ questions_per_quiz }})</th><th>Time (s)</th></tr>
+    {% for r in remaining %}
+    <tr>
+        <td>{{ loop.index + 3 }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.identifier }}</td>
+        <td>{{ r.score }}/{{ r.total }}</td>
+        <td>{{ r.time_taken }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endif %}
+
+<h3>Top 10 Performance</h3>
+<div class="top10-grid">
+    <div>
+        <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:6px;">Top 10 Scores</div>
+        {% for r in top10 %}
+        <div class="bar-row">
+            <div class="bar-label">{{ r.name }}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:{{ (r.score / max_score * 100) if max_score else 0 }}%"></div></div>
+            <div class="bar-value">{{ r.score }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    <div>
+        <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:6px;">Top 10 Time Taken (s)</div>
+        {% for r in top10 %}
+        <div class="bar-row">
+            <div class="bar-label">{{ r.name }}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:{{ (r.time_taken / max_time * 100) if max_time else 0 }}%"></div></div>
+            <div class="bar-value">{{ r.time_taken }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

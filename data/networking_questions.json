@@ -1,0 +1,332 @@
+[
+  {
+    "question": "What is the primary function of a network Switch?",
+    "options": [
+      "Broadcasts data to all ports",
+      "Forwards frames based on MAC addresses",
+      "Routes packets between networks",
+      "Translates digital signals to analog"
+    ],
+    "answer": "Forwards frames based on MAC addresses"
+  },
+  {
+    "question": "Which protocol guarantees reliable, ordered delivery of data packets?",
+    "options": [
+      "UDP",
+      "IP",
+      "TCP",
+      "ICMP"
+    ],
+    "answer": "TCP"
+  },
+  {
+    "question": "What is the length of an IPv4 address?",
+    "options": [
+      "32 bits",
+      "48 bits",
+      "64 bits",
+      "128 bits"
+    ],
+    "answer": "32 bits"
+  },
+  {
+    "question": "What is the length of an IPv6 address?",
+    "options": [
+      "32 bits",
+      "64 bits",
+      "128 bits",
+      "256 bits"
+    ],
+    "answer": "128 bits"
+  },
+  {
+    "question": "Which standard port is used for secure shell (SSH) remote access?",
+    "options": [
+      "Port 21",
+      "Port 22",
+      "Port 23",
+      "Port 25"
+    ],
+    "answer": "Port 22"
+  },
+  {
+    "question": "What command-line tool tests network reachability using ICMP?",
+    "options": [
+      "nslookup",
+      "netstat",
+      "ping",
+      "traceroute"
+    ],
+    "answer": "ping"
+  },
+  {
+    "question": "Which service automatically assigns IP addresses to local clients?",
+    "options": [
+      "DNS",
+      "DHCP",
+      "NAT",
+      "FTP"
+    ],
+    "answer": "DHCP"
+  },
+  {
+    "question": "What does DNS translate a domain name into?",
+    "options": [
+      "MAC Address",
+      "IP Address",
+      "URL Path",
+      "Subnet Mask"
+    ],
+    "answer": "IP Address"
+  },
+  {
+    "question": "Which hardware device operates strictly at Layer 1 of the OSI model?",
+    "options": [
+      "Switch",
+      "Router",
+      "Hub",
+      "Bridge"
+    ],
+    "answer": "Hub"
+  },
+  {
+    "question": "What is the default subnet mask for a Class C network?",
+    "options": [
+      "255.0.0.0",
+      "255.255.0.0",
+      "255.255.255.0",
+      "255.255.255.255"
+    ],
+    "answer": "255.255.255.0"
+  },
+  {
+    "question": "Which protocol is connectionless and ideal for real-time video streaming?",
+    "options": [
+      "TCP",
+      "UDP",
+      "HTTP",
+      "FTP"
+    ],
+    "answer": "UDP"
+  },
+  {
+    "question": "What technology maps multiple private local IPs to a single public IP?",
+    "options": [
+      "DHCP",
+      "DNS",
+      "NAT",
+      "VLAN"
+    ],
+    "answer": "NAT"
+  },
+  {
+    "question": "Which OSI layer handles encryption and data compression?",
+    "options": [
+      "Application Layer",
+      "Presentation Layer",
+      "Session Layer",
+      "Transport Layer"
+    ],
+    "answer": "Presentation Layer"
+  },
+  {
+    "question": "What is the unique hardware identifier burned into a network card?",
+    "options": [
+      "IP Address",
+      "MAC Address",
+      "SSID",
+      "Subnet ID"
+    ],
+    "answer": "MAC Address"
+  },
+  {
+    "question": "Which layer of the OSI model handles logical addressing and routing?",
+    "options": [
+      "Data Link Layer",
+      "Network Layer",
+      "Transport Layer",
+      "Physical Layer"
+    ],
+    "answer": "Network Layer"
+  },
+  {
+    "question": "How many layers are defined in the standard OSI model?",
+    "options": [
+      "4",
+      "5",
+      "7",
+      "9"
+    ],
+    "answer": "7"
+  },
+  {
+    "question": "Which layer of the OSI model handles routing and packet forwarding?",
+    "options": [
+      "Physical Layer",
+      "Data Link Layer",
+      "Network Layer",
+      "Transport Layer"
+    ],
+    "answer": "Network Layer"
+  },
+  {
+    "question": "What does DNS stand for?",
+    "options": [
+      "Data Network Server",
+      "Domain Name System",
+      "Digital Network Security",
+      "Distributed Node System"
+    ],
+    "answer": "Domain Name System"
+  },
+  {
+    "question": "Which protocol is connection-oriented and ensures reliable data delivery?",
+    "options": [
+      "UDP",
+      "IP",
+      "TCP",
+      "ICMP"
+    ],
+    "answer": "TCP"
+  },
+  {
+    "question": "Which network device operates at the Data Link Layer (Layer 2) to connect devices within a LAN?",
+    "options": [
+      "Hub",
+      "Router",
+      "Switch",
+      "Gateway"
+    ],
+    "answer": "Switch"
+  },
+  {
+    "question": "What is the standard port number used for secure HTTP (HTTPS) traffic?",
+    "options": [
+      "21",
+      "80",
+      "443",
+      "8080"
+    ],
+    "answer": "443"
+  },
+  {
+    "question": "Which topology connects all devices to a single central cable?",
+    "options": [
+      "Star Topology",
+      "Ring Topology",
+      "Mesh Topology",
+      "Bus Topology"
+    ],
+    "answer": "Bus Topology"
+  },
+  {
+    "question": "What is the primary function of the Address Resolution Protocol (ARP)?",
+    "options": [
+      "To map an IP address to a MAC address",
+      "To resolve domain names to IP addresses",
+      "To encrypt web traffic",
+      "To route packets across networks"
+    ],
+    "answer": "To map an IP address to a MAC address"
+  },
+  {
+    "question": "Which layer of the OSI model is responsible for encryption and compression?",
+    "options": [
+      "Application Layer",
+      "Presentation Layer",
+      "Session Layer",
+      "Transport Layer"
+    ],
+    "answer": "Presentation Layer"
+  },
+  {
+    "question": "What is the purpose of a subnet mask?",
+    "options": [
+      "To hide the true identity of a client machine",
+      "To separate the network ID from the host ID in an IP address",
+      "To block unauthorized incoming firewall traffic",
+      "To compress network packets"
+    ],
+    "answer": "To separate the network ID from the host ID in an IP address"
+  },
+  {
+    "question": "Which protocol is commonly used to automatically assign IP addresses to devices on a network?",
+    "options": [
+      "SMTP",
+      "FTP",
+      "DHCP",
+      "SSH"
+    ],
+    "answer": "DHCP"
+  },
+  {
+    "question": "What does MAC stand for in a 'MAC address'?",
+    "options": [
+      "Media Access Control",
+      "Main Authorization Code",
+      "Memory Allocation Component",
+      "Multi Network Access Connection"
+    ],
+    "answer": "Media Access Control"
+  },
+  {
+    "question": "Which protocol is utilized to transfer files safely over the web?",
+    "options": [
+      "FTP",
+      "SMTP",
+      "SNMP",
+      "DNS"
+    ],
+    "answer": "FTP"
+  },
+  {
+    "question": "What is a firewall primarily used for?",
+    "options": [
+      "To increase network bandwidth speed",
+      "To monitor and filter unauthorized incoming/outgoing network traffic",
+      "To store backup copies of server databases",
+      "To host intranet applications"
+    ],
+    "answer": "To monitor and filter unauthorized incoming/outgoing network traffic"
+  },
+  {
+    "question": "What is the standard port number for the SSH protocol?",
+    "options": [
+      "20",
+      "22",
+      "23",
+      "25"
+    ],
+    "answer": "22"
+  },
+  {
+    "question": "Which network type spans a large geographical area, such as a country or continent?",
+    "options": [
+      "LAN",
+      "MAN",
+      "WAN",
+      "PAN"
+    ],
+    "answer": "WAN"
+  },
+  {
+    "question": "What does NAT stand for in networking terms?",
+    "options": [
+      "Network Address Translation",
+      "Network Access Topology",
+      "Node Assignment Table",
+      "Native Access Technology"
+    ],
+    "answer": "Network Address Translation"
+  },
+  {
+    "question": "Which layer of the OSI model does a standard Router operate at?",
+    "options": [
+      "Layer 1 (Physical)",
+      "Layer 2 (Data Link)",
+      "Layer 3 (Network)",
+      "Layer 4 (Transport)"
+    ],
+    "answer": "Layer 3 (Network)"
+  }
+]

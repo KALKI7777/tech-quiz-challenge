@@ -1,0 +1,107 @@
+<div id="start-form-area">
+    {% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+
+    {% if user %}
+    <div class="welcome-card">
+        <div class="welcome-text">
+            <div class="welcome-name">Hi {{ user.first_name }} {{ user.last_name }} &#128075;</div>
+            <div class="welcome-sub">Logged in as <strong>@{{ user.username }}</strong></div>
+        </div>
+        <form method="post" action="/logout"><button type="submit" class="btn btn-secondary btn-small">Log Out</button></form>
+    </div>
+
+    <div class="info-strip">
+        <div class="info-pill">&#9201; {{ duration }} Sec Duration</div>
+        <div class="info-pill">&#10067; {{ questions_per_quiz }} MCQs ({{ category_breakdown }})</div>
+        <div class="info-pill">&#128274; Single Attempt Only</div>
+    </div>
+
+    {% if attempt %}
+    <div class="info-banner">You have already {{ 'completed' if attempt.status == 'completed' else 'started' }} this quiz{% if attempt.status == 'completed' %} &mdash; you scored <strong>{{ attempt.score }}/{{ attempt.total }}</strong> in {{ attempt.time_taken }}s{% endif %}. Each username gets one attempt. Check the <a href="/leaderboard">Leaderboard</a> for your standing.</div>
+    {% elif schedule.is_open %}
+    <form method="post" action="/quiz/start" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Starting…';">
+        <button type="submit" class="btn btn-primary btn-block">Start Quiz &rarr;</button>
+    </form>
+    <p class="field-hint" style="text-align:center;">The timer starts as soon as you tap Start.</p>
+    {% endif %}
+
+    {% else %}
+    <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab{% if tab == 'login' %} active{% endif %}" data-tab="login">Log In</button>
+        <button type="button" class="auth-tab{% if tab == 'register' %} active{% endif %}" data-tab="register">Create Account</button>
+    </div>
+
+    <form method="post" action="/login" class="auth-pane" id="pane-login"{% if tab != 'login' %} hidden{% endif %}>
+        {% if login_error %}<div class="error-banner">{{ login_error }}</div>{% endif %}
+        <div class="field">
+            <label for="login_username">Username</label>
+            <input type="text" id="login_username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+                   value="{{ form.username if form and tab == 'login' else '' }}" required>
+        </div>
+        <div class="field">
+            <label for="login_password">Password</label>
+            <input type="password" id="login_password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Log In</button>
+        <p class="field-hint" style="text-align:center;">New here? <a href="#" data-tab-link="register">Create an account</a>. Forgot your password? Ask the organizer to reset it.</p>
+    </form>
+
+    <form method="post" action="/register" class="auth-pane" id="pane-register"{% if tab != 'register' %} hidden{% endif %}>
+        <div class="credentials-row">
+            <div class="field">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" name="first_name" placeholder="e.g. Alex" autocomplete="given-name"
+                       value="{{ form.first_name if form and form.first_name else '' }}" required>
+                {% if first_name_error %}<p class="field-error">{{ first_name_error }}</p>{% endif %}
+            </div>
+            <div class="field">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" name="last_name" placeholder="e.g. Morgan" autocomplete="family-name"
+                       value="{{ form.last_name if form and form.last_name else '' }}" required>
+                {% if last_name_error %}<p class="field-error">{{ last_name_error }}</p>{% endif %}
+            </div>
+        </div>
+        <div class="field">
+            <label for="reg_username">Username</label>
+            <input type="text" id="reg_username" name="username" placeholder="{{ identity_placeholder }}" autocomplete="username"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"
+                   value="{{ form.username if form and tab == 'register' else '' }}" required>
+            {% if username_error %}<p class="field-error">{{ username_error }}</p>
+            {% else %}<p class="field-hint" id="username-hint">4–20 letters/digits/underscore, at least one letter and one digit.</p>{% endif %}
+        </div>
+        <div class="credentials-row">
+            <div class="field">
+                <label for="reg_password">Password</label>
+                <input type="password" id="reg_password" name="password" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                {% if password_error %}<p class="field-error">{{ password_error }}</p>
+                {% else %}<p class="field-hint">At least {{ password_min_length }} characters.</p>{% endif %}
+            </div>
+            <div class="field">
+                <label for="reg_confirm">Confirm Password</label>
+                <input type="password" id="reg_confirm" name="confirm_password" autocomplete="new-password" required>
+            </div>
+        </div>
+        <button type="submit" id="register-btn" class="btn btn-primary btn-block">Create Account</button>
+        <p class="field-hint" style="text-align:center;">We only store your name, username and a securely hashed password &mdash; no company or personal IDs.</p>
+    </form>
+
+    <script>
+    (function () {
+        var tabs = document.querySelectorAll(".auth-tab");
+        function show(name) {
+            tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.tab === name); });
+            document.getElementById("pane-login").hidden = name !== "login";
+            document.getElementById("pane-register").hidden = name !== "register";
+        }
+        tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.dataset.tab); }); });
+        document.querySelectorAll("[data-tab-link]").forEach(function (a) {
+            a.addEventListener("click", function (e) { e.preventDefault(); show(a.dataset.tabLink); });
+        });
+        var u = document.getElementById("reg_username"), hint = document.getElementById("username-hint");
+        if (u && hint) u.addEventListener("input", function () {
+            hint.classList.toggle("field-hint-ok", /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_]{4,20}$/.test(u.value.trim()));
+        });
+    })();
+    </script>
+    {% endif %}
+</div>

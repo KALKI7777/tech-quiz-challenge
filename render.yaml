@@ -1,0 +1,27 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# Secrets marked sync:false are entered in the dashboard, never stored here.
+services:
+  - type: web
+    name: tech-quiz-challenge
+    runtime: python
+    plan: free
+    # Pick the region closest to your Atlas cluster -- this matters most for speed.
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: REQUIRE_MONGO
+        value: "1"
+      - key: IDENTITY_MODE
+        value: username
+      - key: QUIZ_TIMEZONE
+        value: Asia/Kolkata

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+data/results.json
+data/results_backup_*.json
+.env
+data/quiz_sessions.json*
+data/quiz_sessions/
+data/users.json

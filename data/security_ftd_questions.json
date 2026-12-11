@@ -1,0 +1,412 @@
+[
+  {
+    "question": "You have an FTD cluster. During an HA failover, a subset of long-lived VPN flows is dropped despite \"Stateful Inspection\" being enabled. What is the most likely cause?",
+    "options": [
+      "The standby unit failed to receive the last sequence number update.",
+      "The failover link MTU is lower than the packet payload.",
+      "The flow was pinned to a specific core on the master that is not active on the standby.",
+      "The session was not \"synchronized\" because it was categorized as \"non-critical\" by the state-sync policy."
+    ],
+    "answer": "The flow was pinned to a specific core on the master that is not active on the standby."
+  },
+  {
+    "question": "FTD Multi-Instance is deployed. Instance A sees high latency on the backplane. What is the primary bottleneck?",
+    "options": [
+      "Packet distribution hash collision between instances.",
+      "Shared buffer exhaustion on the switch fabric.",
+      "Inter-process communication (IPC) overhead on the management plane.",
+      "Misaligned Snort inspection thread counts."
+    ],
+    "answer": "Shared buffer exhaustion on the switch fabric."
+  },
+  {
+    "question": "You are using Snort 3. A flow is marked \"Dropped\" but not logged in the connection events. What happened?",
+    "options": [
+      "A pre-processor dropped the packet before the connection flow was initiated.",
+      "The logging buffer is full.",
+      "The drop was caused by a hardware ASIC (FastPath) and bypassed the Snort engine.",
+      "The flow is being inspected by a secondary engine."
+    ],
+    "answer": "A pre-processor dropped the packet before the connection flow was initiated."
+  },
+  {
+    "question": "You are performing SSL Decryption. Client certificates are failing. What is the most common reason in FTD?",
+    "options": [
+      "The client does not trust the FTD's CA.",
+      "FTD is not performing CRL checking on the client cert.",
+      "SNI mismatch.",
+      "The SSL handshaking protocol is downgraded to TLS 1.0."
+    ],
+    "answer": "The client does not trust the FTD's CA."
+  },
+  {
+    "question": "FTD and Snort 3 - why would CPU usage remain low, but latency skyrocket?",
+    "options": [
+      "Memory paging due to large session tables.",
+      "DAQ (Data Acquisition) thread starvation waiting for hardware interrupts.",
+      "Excessive inter-module communication in the Snort engine.",
+      "Database lock-up on the management plane."
+    ],
+    "answer": "DAQ (Data Acquisition) thread starvation waiting for hardware interrupts."
+  },
+  {
+    "question": "FTD NAT-T issue: Why does IKEv2 fail when the firewall performs NAT on the outside interface?",
+    "options": [
+      "NAT changes the SPI values.",
+      "UDP encapsulation (Port 4500) is being rate-limited.",
+      "The IKE payload contains an IP address in the ID_i field that mismatches the post-NAT address.",
+      "FTD doesn't support IKEv2 over NAT."
+    ],
+    "answer": "The IKE payload contains an IP address in the ID_i field that mismatches the post-NAT address."
+  },
+  {
+    "question": "FTD Clustering - what determines the \"Master\" election?",
+    "options": [
+      "The unit with the lowest MAC address.",
+      "The unit with the highest uptime.",
+      "The unit with the highest configured priority, then lowest MAC.",
+      "The unit with the most available CPU."
+    ],
+    "answer": "The unit with the highest configured priority, then lowest MAC."
+  },
+  {
+    "question": "You have 100k flows. Why would an FTD policy change take minutes to push?",
+    "options": [
+      "Snort re-initialization.",
+      "Database commit latency.",
+      "Atomic policy sync across all cluster members.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Why use an internal \"Service Interface\" in FTD?",
+    "options": [
+      "For management-only traffic.",
+      "For deep packet inspection between two VLANs on the same physical port.",
+      "To provide a loopback for testing.",
+      "For state synchronization."
+    ],
+    "answer": "For deep packet inspection between two VLANs on the same physical port."
+  },
+  {
+    "question": "Which metric best indicates an FTD \"FastPath\" exhaustion?",
+    "options": [
+      "Connection rate.",
+      "Flow-table entry count.",
+      "Packet drops in the hardware ASIC logs.",
+      "Increased CPU on Snort threads."
+    ],
+    "answer": "Increased CPU on Snort threads."
+  },
+  {
+    "question": "ISE Profiling: A printer is showing up as \"Unknown.\" DHCP traffic is blocked. What is the most likely cause?",
+    "options": [
+      "The switch isn't forwarding DHCP to the ISE PSN.",
+      "The printer is using a static IP.",
+      "The OUI is missing from the database.",
+      "SNMP is not enabled."
+    ],
+    "answer": "The switch isn't forwarding DHCP to the ISE PSN."
+  },
+  {
+    "question": "TrustSec SGT propagation failure in a greenfield site. What is the most common reason?",
+    "options": [
+      "CTS not enabled on the uplink.",
+      "SXP is not configured on the access switch.",
+      "SGT is not assigned to the IP.",
+      "The ISE doesn't trust the switch."
+    ],
+    "answer": "SXP is not configured on the access switch."
+  },
+  {
+    "question": "EAP-TLS failure: Cert is valid, but ISE rejects the connection. What to check?",
+    "options": [
+      "CRL expiration on the ISE.",
+      "The CA chain is incomplete on the ISE.",
+      "The client cert has the wrong EKU (Extended Key Usage).",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "You are using ISE for guest access. The portal redirect fails. What is the cause?",
+    "options": [
+      "The DNS server cannot resolve the ISE's FQDN.",
+      "The client hasn't received an IP.",
+      "The \"redirect-url\" ACL is missing on the NAS.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "ISE Distributed deployment - latency between nodes. What is the limit?",
+    "options": [
+      "50ms.",
+      "100ms.",
+      "200ms.",
+      "500ms."
+    ],
+    "answer": "200ms."
+  },
+  {
+    "question": "ISE: Change of Authorization (CoA) is ignored. Why?",
+    "options": [
+      "Shared secret mismatch.",
+      "CoA port not open on switch.",
+      "Switch doesn't support RFC 5176.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "ISE SGT-Mapping: What happens if an IP exists in two SGT mapping groups?",
+    "options": [
+      "The most restrictive one wins.",
+      "The first entry found in the database wins.",
+      "ISE throws an error.",
+      "The IP is ignored."
+    ],
+    "answer": "The first entry found in the database wins."
+  },
+  {
+    "question": "ISE: RADIUS Load balancing - why avoid using a generic L4 load balancer?",
+    "options": [
+      "Session stickiness is required (RADIUS is stateful).",
+      "The LB modifies the RADIUS attribute.",
+      "The LB can't handle UDP.",
+      "ISE does its own load balancing."
+    ],
+    "answer": "Session stickiness is required (RADIUS is stateful)."
+  },
+  {
+    "question": "ISE: Profiling is slow.",
+    "options": [
+      "Database is too large.",
+      "Network Discovery is polling too many switches.",
+      "ISE is busy with auths.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Why prefer EAP-TLS over PEAP?",
+    "options": [
+      "PEAP is faster.",
+      "EAP-TLS is client-cert based (harder to steal).",
+      "PEAP is easier to deploy.",
+      "EAP-TLS supports guest access."
+    ],
+    "answer": "EAP-TLS is client-cert based (harder to steal)."
+  },
+  {
+    "question": "Umbrella SIG tunnel down. FQDN resolution fails. Why?",
+    "options": [
+      "Tunnel interface is flapping.",
+      "Umbrella DNS IPs are not excluded from tunnel policy.",
+      "The ISP is blocking UDP/53.",
+      "The tunnel needs a keep-alive."
+    ],
+    "answer": "Umbrella DNS IPs are not excluded from tunnel policy."
+  },
+  {
+    "question": "AnyConnect \"Head-end\" selection logic.",
+    "options": [
+      "Always picks the closest by ping.",
+      "Picks the one defined by the XML profile.",
+      "Picks the one with the most capacity.",
+      "Picks the last one connected."
+    ],
+    "answer": "Picks the one defined by the XML profile."
+  },
+  {
+    "question": "ZTNA Connector. Traffic is blocked. Where to start?",
+    "options": [
+      "Connector log.",
+      "Cloud Orchestrator log.",
+      "Application access log.",
+      "User endpoint log."
+    ],
+    "answer": "Connector log."
+  },
+  {
+    "question": "Umbrella IP-Layer enforcement. It blocks the IP, but the user gets a \"Page Not Found.\" Why?",
+    "options": [
+      "Umbrella IP enforcement doesn't return a block page.",
+      "The browser is trying HTTPS.",
+      "The IP block page is for DNS only.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "FTD + Umbrella SIG. Why \"Cleartext\" traffic?",
+    "options": [
+      "FTD decrypts locally.",
+      "Umbrella decrypts the tunnel.",
+      "The traffic is HTTP.",
+      "FTD forwards as-is."
+    ],
+    "answer": "FTD decrypts locally."
+  },
+  {
+    "question": "SSE vs. VPN. Why choose SSE?",
+    "options": [
+      "Better throughput.",
+      "No \"backhaul\" to the DC.",
+      "Cheaper.",
+      "More features."
+    ],
+    "answer": "No \"backhaul\" to the DC."
+  },
+  {
+    "question": "Why does \"Selective Tunneling\" fail for some users?",
+    "options": [
+      "User is on a different ISP.",
+      "Local static routes on the endpoint.",
+      "Cloud policy is outdated.",
+      "AnyConnect version mismatch."
+    ],
+    "answer": "Local static routes on the endpoint."
+  },
+  {
+    "question": "ZTNA Application definition. Which is better?",
+    "options": [
+      "FQDN.",
+      "IP.",
+      "CIDR.",
+      "Port."
+    ],
+    "answer": "FQDN."
+  },
+  {
+    "question": "Cloud Security: What is \"Signal\" sharing?",
+    "options": [
+      "Sharing logs between Umbrella and FTD.",
+      "Sharing threat intelligence between the cloud and on-prem.",
+      "Sending user identity to the cloud.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Why does the \"Block Page\" not appear in Chrome/Edge?",
+    "options": [
+      "HSTS (HTTP Strict Transport Security).",
+      "Certificate pinning by the browser.",
+      "Browser cache.",
+      "Both A and B."
+    ],
+    "answer": "Both A and B."
+  },
+  {
+    "question": "FTD cluster: One node reports \"Suspended\" in show cluster info, but CPU/RAM are normal. Why?",
+    "options": [
+      "Heartbeat packet loss threshold exceeded.",
+      "Control-plane sync mismatch due to a pending policy update.",
+      "Memory exhaustion in the session manager.",
+      "Peer MAC address conflict."
+    ],
+    "answer": "Control-plane sync mismatch due to a pending policy update."
+  },
+  {
+    "question": "FTD Snort 3: A flow is dropped by a \"Security Intelligence\" feed. Can you override this with an Access Control Rule (ACR)?",
+    "options": [
+      "Yes, if ACR is set to \"Trust\".",
+      "No, SI feeds have higher precedence than ACR.",
+      "Yes, if the ACR is placed above the SI implicit rule.",
+      "Only by disabling the feed."
+    ],
+    "answer": "No, SI feeds have higher precedence than ACR."
+  },
+  {
+    "question": "FTD: You observe a \"TCP Reset-I\" in the logs. What does this mean?",
+    "options": [
+      "Firewall reset the connection due to policy.",
+      "The initiator sent the RST.",
+      "The responder sent the RST.",
+      "The packet was dropped due to inspection."
+    ],
+    "answer": "The initiator sent the RST."
+  },
+  {
+    "question": "SSL Decryption: Why does a site load in \"Inspect\" mode but fail in \"Decrypt\" mode?",
+    "options": [
+      "Server doesn't support the FTD's cipher suite.",
+      "HSTS mismatch.",
+      "The site uses Certificate Pinning.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Multi-Instance: What is the benefit of a \"Resource Class\"?",
+    "options": [
+      "Limits CPU usage for tenants.",
+      "Reserves physical memory for management.",
+      "Partitions switch fabric buffers.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "ISE: MAB (MAC Authentication Bypass) is failing. RADIUS log says \"User not found.\" Why?",
+    "options": [
+      "MAC address format mismatch.",
+      "MAC address not in the internal endpoint group.",
+      "The switch isn't configured for MAB.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "TrustSec: SGTs are not propagating across a 3rd party switch. How to resolve?",
+    "options": [
+      "Enable SXP.",
+      "Use VLAN-to-SGT mapping at the edge.",
+      "Upgrade switch firmware.",
+      "A and B."
+    ],
+    "answer": "A and B."
+  },
+  {
+    "question": "ISE Profiler: DHCP profiling is stuck at \"Unknown.\" The logs show DHCP packets arriving, but they are empty. Why?",
+    "options": [
+      "DHCP Snooping is disabled on the switch.",
+      "ISE is not acting as the DHCP server.",
+      "Packet size is too large.",
+      "The switch isn't the DHCP relay."
+    ],
+    "answer": "DHCP Snooping is disabled on the switch."
+  },
+  {
+    "question": "EAP-Chaining: Why is it preferred?",
+    "options": [
+      "Authenticates both machine and user.",
+      "Faster connection.",
+      "Less traffic.",
+      "Required for EAP-TLS."
+    ],
+    "answer": "Authenticates both machine and user."
+  },
+  {
+    "question": "ISE: RADIUS latency is 500ms. What is the cause?",
+    "options": [
+      "AD/LDAP query delay.",
+      "Certificate CRL lookup failure.",
+      "Network congestion.",
+      "All of the above."
+    ],
+    "answer": "All of the above."
+  },
+  {
+    "question": "Umbrella: You want to block a specific sub-domain but allow the parent.",
+    "options": [
+      "Use \"Destinations\" list.",
+      "Use \"Content Categories\".",
+      "Use a URL-specific policy.",
+      "Not possible."
+    ],
+    "answer": "Use \"Destinations\" list."
+  }
+]

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "partials/header.html" %}
+
+<div class="auth-card">
+    <div class="nav-row">
+        <span class="nav-link active">Take Quiz</span>
+        <a class="nav-link" href="/leaderboard">Leaderboard</a>
+    </div>
+
+    {% if already_done %}
+    <div class="info-banner">This device has already been used to complete the quiz. Log in to see your own result, or check the <a href="/leaderboard">Leaderboard</a>.</div>
+    {% endif %}
+    {% if not schedule.is_open %}
+    <div class="schedule-closed">
+        {% if schedule.all_ended %}
+        <div class="schedule-title">The quiz is now closed</div>
+        <p class="schedule-sub">All scheduled slots have ended. Thank you for your interest! Check the <a href="/leaderboard">Leaderboard</a> for results.</p>
+        {% else %}
+        <div class="schedule-title">The quiz opens in</div>
+        <div class="schedule-countdown" id="schedule-countdown">--:--:--</div>
+        <p class="schedule-sub">Next slot: <strong>{{ schedule.next.date_label }}</strong>, {{ schedule.next.time_label }} {{ schedule.tz_label }}.<br>This page opens the quiz automatically when the slot starts.</p>
+        {% endif %}
+        {% if schedule.windows %}
+        <div class="schedule-list">
+            {% for w in schedule.windows %}
+            <div class="schedule-slot{% if w.is_past %} schedule-slot-past{% endif %}">
+                <span>{{ w.date_label }}</span><span>{{ w.time_label }} {{ schedule.tz_label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <p class="schedule-sub">You get <strong>one attempt only</strong>. Take it in any one of the slots above.</p>
+    </div>
+    {% if schedule.next %}
+    <script>
+    (function () {
+        // Seconds from the server clock, anchored to the browser's clock on load
+        // so a wrong PC time can't open the page early or late.
+        var opensAt = Date.now() + {{ schedule.next.seconds_until_start }} * 1000;
+        var el = document.getElementById("schedule-countdown");
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function tick() {
+            var left = Math.max(0, Math.ceil((opensAt - Date.now()) / 1000));
+            var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+                m = Math.floor(left % 3600 / 60), s = left % 60;
+            el.textContent = (d > 0 ? d + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(s);
+            if (left <= 0) {
+                clearInterval(timer);
+                // Small random spread so hundreds of open tabs don't all hit the server in the same second.
+                setTimeout(function () { window.location.reload(); }, 500 + Math.random() * 2500);
+            }
+        }
+        var timer = setInterval(tick, 500);
+        tick();
+    })();
+    </script>
+    {% endif %}
+    {% if not schedule.all_ended %}
+    <hr class="divider">
+    <p class="schedule-sub" style="text-align:center;">Create your account now so you're ready when the slot opens.</p>
+    {% include "partials/start_form.html" %}
+    {% endif %}
+    {% else %}
+    {% if schedule.enforced and schedule.current %}
+    <div class="info-banner schedule-open-banner">&#128994; Quiz is LIVE now &mdash; slot closes at {{ schedule.current.end_label }} {{ schedule.tz_label }}. Start before then to get your full time.</div>
+    {% endif %}
+    {% include "partials/start_form.html" %}
+    {% endif %}
+</div>
+
+<a href="/admin/login" class="footer-link">&#128272; Organizer Access</a>
+{% endblock %}

@@ -1,0 +1,17 @@
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data (question banks and settings remain tracked)
+data/results.json
+data/results_backup_*.json
+data/users.json
+data/quiz_sessions.json*
+data/quiz_sessions/

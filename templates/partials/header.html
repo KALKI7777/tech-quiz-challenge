@@ -1,0 +1,13 @@
+<div class="header-card">
+    {% if has_logo %}
+    <img src="/assets/CODC_30_transparent.png" class="brand-logo-img" alt="logo">
+    {% endif %}
+    <div>
+        <div class="brand-badge-row">
+            <span class="brand-tag">HCLTech | Cisco: 30 Years of Partnership</span>
+            {% if extra_badge %}<span class="brand-tag">&bull; {{ extra_badge }}</span>{% endif %}
+        </div>
+        <div class="app-title">Tech Quiz Challenge</div>
+        {% if page_subtitle %}<div class="app-subtitle">{{ page_subtitle }}</div>{% endif %}
+    </div>
+</div>
