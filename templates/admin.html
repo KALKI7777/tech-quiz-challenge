@@ -64,8 +64,9 @@
 <hr class="divider">
 
 <h3>Backup &amp; Restore</h3>
-<p style="color:var(--text-muted); font-size:0.9rem;">Free hosting tiers may wipe the data disk on restart or redeploy. Download a backup during the event, and restore it here if that happens.</p>
+<p style="color:var(--text-muted); font-size:0.9rem;">Results and accounts live in MongoDB Atlas, which survives restarts. Download a copy during the event anyway, and restore results here if you ever need to. Imports must come from this edition ({{ questions_per_quiz }} questions).</p>
 <a href="/admin/export.csv" class="btn btn-secondary">Download results (CSV)</a>
+<a href="/admin/export-users.csv" class="btn btn-secondary">Download accounts (CSV)</a>
 <form method="post" action="/admin/restore" enctype="multipart/form-data" style="margin-top:14px; max-width:420px;">
     <div class="field">
         <label for="restore_file">Restore from a previously downloaded CSV</label>

@@ -18,6 +18,7 @@ from quiz_core import (
     PASSWORD_MIN_LENGTH,
     authenticate_user,
     delete_user,
+    export_users_csv,
     get_user,
     list_users,
     register_user,
@@ -68,7 +69,7 @@ QUIZ_DONE_COOKIE = "quiz_done"
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes")
 
 # Surfaced by /healthz so a deploy can be confirmed as the expected revision.
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 app = FastAPI(docs_url=None, redoc_url=None)
 app.add_middleware(
@@ -249,6 +250,58 @@ def _current_user(request: Request):
     return request.session.get("user")
 
 
+# ---------------------------------------------------------------------------
+# Rate limiting. The app runs as a single process (--workers 1), so a small
+# in-memory sliding window is enough. Failed logins are counted per
+# (IP, username): brute-forcing one account is slowed down without locking out
+# everyone behind a shared NAT (a live event or office wifi). A per-IP cap
+# catches spraying across many usernames, and admin passcode attempts are
+# capped per IP.
+# ---------------------------------------------------------------------------
+_RATE_LOCK = threading.Lock()
+_RATE_EVENTS = {}
+_RATE_MAX_KEYS = 5000
+
+LOGIN_WINDOW_SECONDS = 300
+LOGIN_PER_ACCOUNT = 8
+LOGIN_PER_IP = 40
+ADMIN_WINDOW_SECONDS = 900
+ADMIN_PER_IP = 8
+
+
+def _client_ip(request: Request):
+    # uvicorn runs with --proxy-headers on Render, so this is the real client
+    # taken from X-Forwarded-For rather than the proxy itself.
+    return request.client.host if request.client else "unknown"
+
+
+def _rate_count(key, window):
+    now = time.time()
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_EVENTS.get(key, ()) if now - t < window]
+        if hits:
+            _RATE_EVENTS[key] = hits
+        else:
+            _RATE_EVENTS.pop(key, None)
+        return len(hits)
+
+
+def _rate_add(key):
+    now = time.time()
+    with _RATE_LOCK:
+        if len(_RATE_EVENTS) > _RATE_MAX_KEYS:
+            cutoff = now - 3600
+            for stale in [k for k, v in _RATE_EVENTS.items() if not v or v[-1] < cutoff]:
+                _RATE_EVENTS.pop(stale, None)
+        _RATE_EVENTS.setdefault(key, []).append(now)
+
+
+def _too_many_attempts(request: Request, template: str, context: dict):
+    return templates.TemplateResponse(
+        request, template, context, status_code=429, headers={"Retry-After": "300"}
+    )
+
+
 def _session_belongs_to_user(request: Request, session):
     """A quiz session may only be used by the account that started it.
 
@@ -378,8 +431,24 @@ def register(
 
 @app.post("/login", response_class=HTMLResponse)
 def login(request: Request, username: str = Form(""), password: str = Form("")):
-    user = authenticate_user(username.strip().lower(), password)
+    ip = _client_ip(request)
+    username_key = username.strip().lower()
+    account_key = f"login:user:{ip}:{username_key}"
+    ip_key = f"login:ip:{ip}"
+    if (
+        _rate_count(account_key, LOGIN_WINDOW_SECONDS) >= LOGIN_PER_ACCOUNT
+        or _rate_count(ip_key, LOGIN_WINDOW_SECONDS) >= LOGIN_PER_IP
+    ):
+        return _too_many_attempts(request, "start.html", _start_context(
+            request, tab="login",
+            login_error="Too many attempts. Wait a few minutes, then try again.",
+            form={"username": username},
+        ))
+
+    user = authenticate_user(username_key, password)
     if not user:
+        _rate_add(account_key)
+        _rate_add(ip_key)
         return templates.TemplateResponse(request, "start.html", _start_context(
             request, tab="login", login_error="Incorrect username or password.",
             form={"username": username},
@@ -657,9 +726,16 @@ def admin_login(request: Request, passcode: str = Form("")):
             "has_logo": HAS_LOGO,
             "error": "Admin access is disabled: the ADMIN_KEY environment variable is not set.",
         })
+    ip_key = f"admin:{_client_ip(request)}"
+    if _rate_count(ip_key, ADMIN_WINDOW_SECONDS) >= ADMIN_PER_IP:
+        return _too_many_attempts(request, "admin_login.html", {
+            "has_logo": HAS_LOGO,
+            "error": "Too many attempts. Wait 15 minutes, then try again.",
+        })
     if hmac.compare_digest(passcode.encode("utf-8"), ADMIN_KEY.encode("utf-8")):
         request.session["is_admin"] = True
         return RedirectResponse("/admin", status_code=303)
+    _rate_add(ip_key)
     return templates.TemplateResponse(request, "admin_login.html", {
         "has_logo": HAS_LOGO,
         "error": "Incorrect passcode.",
@@ -753,6 +829,17 @@ def admin_export(request: Request):
         content=export_results_csv(),
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=quiz_results_backup.csv"},
+    )
+
+
+@app.get("/admin/export-users.csv")
+def admin_export_users(request: Request):
+    if not _require_admin(request):
+        return RedirectResponse("/admin/login", status_code=303)
+    return Response(
+        content=export_users_csv(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=quiz_accounts.csv"},
     )
 
 

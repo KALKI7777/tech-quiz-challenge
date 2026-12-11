@@ -2,10 +2,12 @@
 
 A public version of the quiz for anyone, including people outside HCLTech and Cisco. Participants create their own account with a username, first name, last name and password. The app does not ask for SAP IDs or any company data. All data is stored in MongoDB Atlas.
 
-- **Questions:** Same bank and draw as the current outside quiz: 3 Networking + 2 Aptitude per attempt, from `data/networking_questions.json` and `data/reasoning_questions.json`.
+- **Questions:** Same bank and draw as the current outside quiz: 3 Networking + 2 Aptitude per attempt, from `data/networking_questions.json` and `data/reasoning_questions.json`. The internal Cisco security banks are deliberately **not** committed to this public repository; they are only needed for `IDENTITY_MODE=sap_id` runs and can be kept locally (see `.gitignore`).
 - **One attempt per username.**
-- **Admin panel** (`/admin`): schedule slots, timer, leaderboard reveal, CSV backup/restore, add/edit/delete scores. It also shows registered accounts, where you can reset a password or delete an account.
+- **Admin panel** (`/admin`): schedule slots, timer, leaderboard reveal, CSV backup/restore, add/edit/delete scores. It also shows registered accounts, where you can reset a password or delete an account, and exports the account list (without password hashes) as CSV.
 - **Passwords** are stored only as salted PBKDF2-SHA256 hashes.
+- **Schedule defaults to OFF**, so a fresh install is playable by anyone. Turn enforcement ON and enter real slots to run a timed event; no event dates are baked into the code.
+- **Failed logins are rate-limited** per IP/username, and admin passcode attempts per IP.
 
 ## 1. Create the database (MongoDB Atlas, free)
 
@@ -52,6 +54,6 @@ All of a participant's questions load once, when the quiz page opens. The correc
 ## 4. Before each event
 
 1. Log in at `/admin` with your `ADMIN_KEY`.
-2. Set the **Quiz slots** (IST) and check that the schedule is **ON**.
+2. For a timed slot, set the **Quiz slots** (IST) and turn the schedule **ON**. Leave it OFF for an always-open quiz.
 3. Lock the leaderboard. Reveal it when you announce the winners.
-4. During and after the event, use **Download results (CSV)** to keep a backup.
+4. During and after the event, use **Download results (CSV)** and **Download accounts (CSV)** to keep a copy. Restore accepts only CSVs from this 5-question edition, so an internal 10-question export can't be mixed in by mistake.

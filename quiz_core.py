@@ -69,11 +69,11 @@ except (ZoneInfoNotFoundError, TypeError, ValueError):
 QUIZ_TZ_LABEL = "IST" if QUIZ_TIMEZONE_NAME == "Asia/Kolkata" else QUIZ_TIMEZONE_NAME
 
 WINDOW_FORMAT = "%Y-%m-%d %H:%M"
-DEFAULT_QUIZ_WINDOWS = [
-    {"start": "2026-12-07 16:00", "end": "2026-12-07 17:00"},
-    {"start": "2026-12-09 16:00", "end": "2026-12-09 17:00"},
-    {"start": "2026-12-11 16:00", "end": "2026-12-11 17:00"},
-]
+# No event dates are baked into the code. A fresh install is open to anyone
+# (schedule enforcement defaults to OFF) and an organizer switches enforcement
+# ON and enters real slots from /admin. Shipping yesterday's sample slots
+# silently closed the quiz the moment the last one ended.
+DEFAULT_QUIZ_WINDOWS = []
 
 NAME_MAX_LENGTH = 60
 USERNAME_PATTERN = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_]{4,20}$")
@@ -672,7 +672,10 @@ def set_quiz_windows(windows):
 
 
 def is_schedule_enforced():
-    return bool(load_settings().get("schedule_enforced", True))
+    # OFF by default: a public quiz should be playable until an organizer
+    # deliberately turns on timed slots. This also means a stale schedule can
+    # never lock everyone out.
+    return bool(load_settings().get("schedule_enforced", False))
 
 
 def set_schedule_enforced(enforced):
@@ -814,6 +817,22 @@ def export_results_csv():
     return output.getvalue().encode("utf-8")
 
 
+USER_FIELDS = ["username", "first_name", "last_name", "created_at"]
+
+
+def export_users_csv():
+    """Account list for record-keeping (attendance, password resets, cleanup).
+    Password hashes are deliberately excluded -- this file is not a login
+    backup, and accounts themselves live in Atlas, which is the durable store.
+    """
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=USER_FIELDS)
+    writer.writeheader()
+    for u in list_users():
+        writer.writerow({field: u.get(field, "") for field in USER_FIELDS})
+    return output.getvalue().encode("utf-8")
+
+
 def restore_results_from_csv(file_bytes):
     """Validates every row of a previously exported CSV, then replaces
     all results wholesale. Returns (row_count, error) -- error is None
@@ -849,19 +868,34 @@ def restore_results_from_csv(file_bytes):
         if not timestamp:
             return None, f"Row {line_no}: timestamp is required."
         try:
-            rows.append({
-                "first_name": first_name,
-                "last_name": last_name,
-                "name": f"{first_name} {last_name}".strip(),
-                "identifier": identifier,
-                "score": int(row["score"]),
-                "total": int(row["total"]),
-                "time_taken": float(row["time_taken"]),
-                "status": status,
-                "timestamp": timestamp,
-            })
+            score = int(row["score"])
+            total = int(row["total"])
+            time_taken = float(row["time_taken"])
         except (KeyError, ValueError):
             return None, f"Row {line_no}: score/total/time_taken must be numeric."
+        # A CSV from the internal edition has total=10. Importing it here would
+        # silently mix 10-question rows into a 5-question leaderboard.
+        if total != QUESTIONS_PER_QUIZ:
+            return None, (
+                f"Row {line_no}: total is {total}, but this quiz has "
+                f"{QUESTIONS_PER_QUIZ} questions. Use a CSV exported from this "
+                "edition."
+            )
+        if not (0 <= score <= total):
+            return None, f"Row {line_no}: score must be between 0 and {total}."
+        if not (0 <= time_taken <= 86400):
+            return None, f"Row {line_no}: time_taken must be between 0 and 86400 seconds."
+        rows.append({
+            "first_name": first_name,
+            "last_name": last_name,
+            "name": f"{first_name} {last_name}".strip(),
+            "identifier": identifier,
+            "score": score,
+            "total": total,
+            "time_taken": time_taken,
+            "status": status,
+            "timestamp": timestamp,
+        })
 
     _backend.replace_all_results(rows)
     return len(rows), None
