@@ -8,6 +8,7 @@ import random
 import re
 import threading
 import time
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -74,7 +75,7 @@ DEFAULT_QUIZ_WINDOWS = [
     {"start": "2026-12-11 16:00", "end": "2026-12-11 17:00"},
 ]
 
-NAME_PATTERN = re.compile(r"^[A-Za-z ]+$")
+NAME_MAX_LENGTH = 60
 USERNAME_PATTERN = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_]{4,20}$")
 SAP_ID_PATTERN = re.compile(r"^\d{8}$")
 
@@ -229,9 +230,25 @@ def normalize_name(raw):
 
 
 def validate_name(raw):
+    """Public names: letters (including non-Latin scripts), spaces, hyphens,
+    apostrophes and periods -- so "O'Brien", "Anne-Marie" and "A. Kumar" work.
+    At least one letter is required, and the length is capped."""
     name = normalize_name(raw)
-    if len(name) < 1 or not NAME_PATTERN.match(name):
+    if not (1 <= len(name) <= NAME_MAX_LENGTH):
+        return None, f"Please enter a valid name (1-{NAME_MAX_LENGTH} characters)."
+    if not any(ch.isalpha() for ch in name):
         return None, "Please enter a valid name."
+    if any(
+        not (
+            ch.isalpha()
+            # Combining marks (e.g. the vowel signs in Devanagari names)
+            # are not isalpha(), but they belong to the letters around them.
+            or unicodedata.category(ch).startswith("M")
+            or ch in " '-."
+        )
+        for ch in name
+    ):
+        return None, "Names can use letters, spaces, hyphens, apostrophes and periods."
     return name, None
 
 
