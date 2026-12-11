@@ -25,3 +25,5 @@ services:
         value: username
       - key: QUIZ_TIMEZONE
         value: Asia/Kolkata
+      - key: COOKIE_SECURE
+        value: "1"

@@ -1,9 +1,3 @@
-{% if oob %}
-<div class="metric-value" id="answered-value" hx-swap-oob="true">{{ total }}/{{ total }}</div>
-<div class="progress-fill" id="progress-fill" hx-swap-oob="true" style="width:100%"></div>
-<div class="metric-value" id="timer-value" hx-swap-oob="true">Done</div>
-{% endif %}
-
 <div class="app-subtitle" style="margin-bottom:6px;">Session complete &mdash; {{ name }} scored {{ score }}/{{ total }}.</div>
 <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:10px;">{{ identity_label }}: {{ identifier }} &bull; Time taken: {{ time_taken }}s</div>
 <div class="progress-track"><div class="progress-fill" style="width:{{ (score / total * 100) if total else 0 }}%"></div></div>
