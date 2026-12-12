@@ -121,15 +121,82 @@ CATEGORY_LABELS = {
 # "6 Security • 4 Aptitude" style summary for the start-page info pill --
 # derived from the actual composition so it can never drift out of sync
 # with what the quiz really draws from.
-def _category_breakdown():
-    counts = {}
-    for path, count in QUIZ_COMPOSITION.items():
-        label = CATEGORY_LABELS.get(path, "General")
-        counts[label] = counts.get(label, 0) + count
-    return " • ".join(f"{n} {label}" for label, n in counts.items())
+_bank_size_cache = {}
+_max_questions_cache = None
 
 
-QUIZ_CATEGORY_BREAKDOWN = _category_breakdown()
+def _bank_size(path):
+    """Number of questions available in a bank file (cached; banks only change
+    with a deploy)."""
+    if path not in _bank_size_cache:
+        try:
+            _bank_size_cache[path] = len(_load_json(path))
+        except (OSError, json.JSONDecodeError):
+            _bank_size_cache[path] = 0
+    return _bank_size_cache[path]
+
+
+def _allocate_question_counts(total):
+    """Splits `total` across the banks proportionally to QUIZ_COMPOSITION,
+    using the largest-remainder method. Returns {path: count}, or None if the
+    banks cannot supply that many questions at the configured mix."""
+    weights = list(QUIZ_COMPOSITION.items())
+    weight_sum = sum(weight for _, weight in weights)
+    if total < 1 or weight_sum < 1:
+        return None
+    exact = [(path, total * weight / weight_sum) for path, weight in weights]
+    counts = {path: int(value) for path, value in exact}
+    order = sorted(
+        range(len(exact)),
+        key=lambda i: exact[i][1] - int(exact[i][1]),
+        reverse=True,
+    )
+    remaining = total - sum(counts.values())
+    while remaining > 0:
+        handed_out = False
+        for i in order:
+            if remaining == 0:
+                break
+            path = exact[i][0]
+            if counts[path] < _bank_size(path):
+                counts[path] += 1
+                remaining -= 1
+                handed_out = True
+        if not handed_out:
+            return None
+    if any(counts[path] > _bank_size(path) for path in counts):
+        return None
+    return counts
+
+
+def max_questions_per_quiz():
+    """Largest total the banks can serve while keeping the category mix."""
+    global _max_questions_cache
+    if _max_questions_cache is None:
+        capacity = sum(_bank_size(path) for path in QUIZ_COMPOSITION)
+        _max_questions_cache = 1
+        for total in range(capacity, 0, -1):
+            if _allocate_question_counts(total) is not None:
+                _max_questions_cache = total
+                break
+    return _max_questions_cache
+
+
+def quiz_category_breakdown(total=None):
+    """Human-readable category mix for `total` questions (default: the
+    currently configured count)."""
+    if total is None:
+        total = get_questions_per_quiz()
+    counts = _allocate_question_counts(total)
+    if not counts:
+        return ""
+    by_label = {}
+    for path, count in counts.items():
+        if count:
+            label = CATEGORY_LABELS.get(path, "General")
+            by_label[label] = by_label.get(label, 0) + count
+    return " • ".join(f"{n} {label}" for label, n in by_label.items())
+
 
 RESULT_FIELDS = ["first_name", "last_name", "name", "identifier", "score", "total", "time_taken", "status", "timestamp"]
 
@@ -215,9 +282,16 @@ def _json_delete_quiz_session(sid):
         pass
 
 
-def sample_quiz_questions():
+def sample_quiz_questions(total=None):
+    if total is None:
+        total = get_questions_per_quiz()
+    counts = _allocate_question_counts(total)
+    if not counts:
+        raise ValueError(f"Cannot build a {total}-question quiz from the banks.")
     questions = []
-    for path, count in QUIZ_COMPOSITION.items():
+    for path, count in counts.items():
+        if count <= 0:
+            continue
         category = CATEGORY_LABELS.get(path, "General")
         for q in random.sample(_load_json(path), count):
             questions.append({**q, "category": category})
@@ -631,6 +705,21 @@ def set_quiz_duration(seconds):
     _update_settings({"quiz_duration_seconds": seconds})
 
 
+def get_questions_per_quiz():
+    """Configured question count, clamped to what the banks can actually
+    supply at the current category mix."""
+    value = load_settings().get("questions_per_quiz", QUESTIONS_PER_QUIZ)
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        value = QUESTIONS_PER_QUIZ
+    return max(1, min(value, max_questions_per_quiz()))
+
+
+def set_questions_per_quiz(total):
+    _update_settings({"questions_per_quiz": int(total)})
+
+
 def is_leaderboard_revealed():
     return load_settings().get("leaderboard_revealed", False)
 
@@ -873,13 +962,13 @@ def restore_results_from_csv(file_bytes):
             time_taken = float(row["time_taken"])
         except (KeyError, ValueError):
             return None, f"Row {line_no}: score/total/time_taken must be numeric."
-        # A CSV from the internal edition has total=10. Importing it here would
-        # silently mix 10-question rows into a 5-question leaderboard.
-        if total != QUESTIONS_PER_QUIZ:
+        # Accept any supported length: the admin may have changed the question
+        # count since the backup was taken, and old rows keep their own total.
+        limit = max_questions_per_quiz()
+        if not (1 <= total <= limit):
             return None, (
-                f"Row {line_no}: total is {total}, but this quiz has "
-                f"{QUESTIONS_PER_QUIZ} questions. Use a CSV exported from this "
-                "edition."
+                f"Row {line_no}: total is {total}, but this quiz supports 1-"
+                f"{limit} questions. Use a CSV exported from this edition."
             )
         if not (0 <= score <= total):
             return None, f"Row {line_no}: score must be between 0 and {total}."

@@ -24,26 +24,28 @@ from quiz_core import (
     register_user,
     reset_user_password,
     validate_password,
-    QUESTIONS_PER_QUIZ,
-    QUIZ_CATEGORY_BREAKDOWN,
     add_result,
     complete_attempt,
     delete_result_by_identifier,
     export_results_csv,
     format_windows_text,
+    get_questions_per_quiz,
     get_quiz_windows,
     get_schedule_status,
     get_quiz_duration,
     is_leaderboard_revealed,
     load_quiz_sessions,
     load_results,
+    max_questions_per_quiz,
     now_local_str,
     parse_windows_text,
+    quiz_category_breakdown,
     restore_results_from_csv,
     save_quiz_session,
     delete_quiz_session,
     sample_quiz_questions,
     set_leaderboard_revealed,
+    set_questions_per_quiz,
     set_quiz_windows,
     set_schedule_enforced,
     set_quiz_duration,
@@ -202,6 +204,23 @@ def _sweep_sessions():
         except Exception as exc:  # keep sweeping the rest
             print(f"WARNING: could not finalize session for {session.get('identifier')}: {exc}")
     for sid in to_delete:
+        with _dirty_cond:
+            _dirty_sids.add(sid)
+            _dirty_cond.notify()
+
+
+def _discard_sessions_for_identifier(identifier):
+    """Drop any in-memory quiz session owned by an account being deleted, so a
+    stale tab can't keep answering. Removing it from _QUIZ_SESSIONS makes the
+    session writer delete the persisted copy too."""
+    with _sessions_lock:
+        sids = [
+            sid for sid, session in _QUIZ_SESSIONS.items()
+            if session.get("identifier") == identifier
+        ]
+        for sid in sids:
+            del _QUIZ_SESSIONS[sid]
+    for sid in sids:
         with _dirty_cond:
             _dirty_sids.add(sid)
             _dirty_cond.notify()
@@ -367,8 +386,8 @@ def _start_context(request: Request, **extra):
         "already_done": request.cookies.get(QUIZ_DONE_COOKIE) is not None and not user,
         "schedule": get_schedule_status(),
         "duration": get_quiz_duration(),
-        "questions_per_quiz": QUESTIONS_PER_QUIZ,
-        "category_breakdown": QUIZ_CATEGORY_BREAKDOWN,
+        "questions_per_quiz": get_questions_per_quiz(),
+        "category_breakdown": quiz_category_breakdown(),
         "identity_label": IDENTITY_LABEL,
         "identity_placeholder": IDENTITY_PLACEHOLDER,
         "password_min_length": PASSWORD_MIN_LENGTH,
@@ -487,16 +506,17 @@ def quiz_start(request: Request):
         return templates.TemplateResponse(request, "start.html", _start_context(request, error=error))
 
     duration = get_quiz_duration()
+    total = get_questions_per_quiz()
     # Load the questions before reserving the attempt. If a bank file is
     # unreadable, the participant gets an error but NOT a permanent
     # "in_progress" row they could never complete or retry.
-    questions = sample_quiz_questions()
+    questions = sample_quiz_questions(total)
 
     # start_attempt is atomic on its own (Mongo unique index / JSON file
     # lock), so it doesn't need _sessions_lock -- keeps Atlas latency out
     # of everyone else's answers.
     started = start_attempt(
-        user["first_name"], user["last_name"], user["username"], QUESTIONS_PER_QUIZ, duration, _now_str()
+        user["first_name"], user["last_name"], user["username"], total, duration, _now_str()
     )
     if not started:
         return templates.TemplateResponse(request, "start.html", _start_context(
@@ -703,7 +723,7 @@ def leaderboard(request: Request):
         "top10": top10,
         "max_score": max_score,
         "max_time": max_time,
-        "questions_per_quiz": QUESTIONS_PER_QUIZ,
+        "questions_per_quiz": get_questions_per_quiz(),
         "identity_label": IDENTITY_LABEL,
     })
 
@@ -761,7 +781,8 @@ def _admin_context(extra=None):
         "has_logo": HAS_LOGO,
         "revealed": is_leaderboard_revealed(),
         "duration": get_quiz_duration(),
-        "questions_per_quiz": QUESTIONS_PER_QUIZ,
+        "questions_per_quiz": get_questions_per_quiz(),
+        "max_questions": max_questions_per_quiz(),
         "identity_label": IDENTITY_LABEL,
         "results": sorted_results,
         "unique_count": len({r["identifier"] for r in results}),
@@ -800,6 +821,25 @@ def admin_duration(request: Request, duration: int = Form(...)):
         }))
     set_quiz_duration(duration)
     return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/questions", response_class=HTMLResponse)
+def admin_questions(request: Request, questions: int = Form(...)):
+    if not _require_admin(request):
+        return RedirectResponse("/admin/login", status_code=303)
+    limit = max_questions_per_quiz()
+    if not (1 <= questions <= limit):
+        return templates.TemplateResponse(request, "admin.html", _admin_context({
+            "error": f"Questions per quiz must be between 1 and {limit}.",
+        }))
+    set_questions_per_quiz(questions)
+    return templates.TemplateResponse(request, "admin.html", _admin_context({
+        "success": (
+            f"New attempts will have {questions} questions "
+            f"({quiz_category_breakdown(questions)}). Existing results keep "
+            "the score they were recorded with."
+        ),
+    }))
 
 
 @app.post("/admin/schedule", response_class=HTMLResponse)
@@ -871,13 +911,14 @@ def admin_add_result(
     clean_last, last_error = validate_name(last_name)
     clean_identifier, identifier_error = validate_identifier(identifier)
     error = first_error or last_error or identifier_error
-    if not error and not (0 <= score <= QUESTIONS_PER_QUIZ):
-        error = f"Score must be between 0 and {QUESTIONS_PER_QUIZ}."
+    total = get_questions_per_quiz()
+    if not error and not (0 <= score <= total):
+        error = f"Score must be between 0 and {total}."
     if not error and not (0 <= time_taken <= 86400):
         error = "Time taken must be between 0 and 86400 seconds."
     if not error:
         error = add_result(
-            clean_first, clean_last, clean_identifier, score, QUESTIONS_PER_QUIZ, time_taken, _now_str()
+            clean_first, clean_last, clean_identifier, score, total, time_taken, _now_str()
         )
     extra = {"error": error} if error else {"success": f"Added entry for {clean_first} {clean_last}."}
     return templates.TemplateResponse(request, "admin.html", _admin_context(extra))
@@ -899,13 +940,14 @@ def admin_edit_result(
     clean_last, last_error = validate_name(last_name)
     clean_identifier, identifier_error = validate_identifier(identifier)
     error = first_error or last_error or identifier_error
-    if not error and not (0 <= score <= QUESTIONS_PER_QUIZ):
-        error = f"Score must be between 0 and {QUESTIONS_PER_QUIZ}."
+    total = get_questions_per_quiz()
+    if not error and not (0 <= score <= total):
+        error = f"Score must be between 0 and {total}."
     if not error and not (0 <= time_taken <= 86400):
         error = "Time taken must be between 0 and 86400 seconds."
     if not error:
         error = update_result_by_identifier(
-            old_identifier, clean_first, clean_last, clean_identifier, score, QUESTIONS_PER_QUIZ, time_taken
+            old_identifier, clean_first, clean_last, clean_identifier, score, total, time_taken
         )
     extra = {"error": error} if error else {"success": "Entry updated."}
     return templates.TemplateResponse(request, "admin.html", _admin_context(extra))
@@ -937,8 +979,10 @@ def admin_delete_user(request: Request, username: str):
     if not _require_admin(request):
         return RedirectResponse("/admin/login", status_code=303)
     delete_user(username)
+    delete_result_by_identifier(username)
+    _discard_sessions_for_identifier(username)
     return templates.TemplateResponse(request, "admin.html", _admin_context(
-        {"success": f"Deleted account @{username}. Their quiz result (if any) is kept; delete it separately below."}
+        {"success": f"Deleted account @{username} and their quiz result. They can register again."}
     ))
 
 

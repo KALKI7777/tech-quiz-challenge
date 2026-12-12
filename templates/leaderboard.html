@@ -47,7 +47,7 @@
 {% if remaining %}
 <h3>Full Rankings</h3>
 <table>
-    <tr><th>Rank</th><th>Participant Name</th><th>{{ identity_label }}</th><th>Score (/{{ questions_per_quiz }})</th><th>Time (s)</th></tr>
+    <tr><th>Rank</th><th>Participant Name</th><th>{{ identity_label }}</th><th>Score</th><th>Time (s)</th></tr>
     {% for r in remaining %}
     <tr>
         <td>{{ loop.index + 3 }}</td>

@@ -2,9 +2,9 @@
 
 A public version of the quiz for anyone, including people outside HCLTech and Cisco. Participants create their own account with a username, first name, last name and password. The app does not ask for SAP IDs or any company data. All data is stored in MongoDB Atlas.
 
-- **Questions:** Same bank and draw as the current outside quiz: 3 Networking + 2 Aptitude per attempt, from `data/networking_questions.json` and `data/reasoning_questions.json`. The internal Cisco security banks are deliberately **not** committed to this public repository; they are only needed for `IDENTITY_MODE=sap_id` runs and can be kept locally (see `.gitignore`).
+- **Questions:** Default draw for the outside quiz: 3 Networking + 2 Aptitude per attempt, from `data/networking_questions.json` and `data/reasoning_questions.json`. The admin panel can change the number of questions per quiz; the category mix is scaled proportionally and capped by what the banks contain. The internal Cisco security banks are deliberately **not** committed to this public repository; they are only needed for `IDENTITY_MODE=sap_id` runs and can be kept locally (see `.gitignore`).
 - **One attempt per username.**
-- **Admin panel** (`/admin`): schedule slots, timer, leaderboard reveal, CSV backup/restore, add/edit/delete scores. It also shows registered accounts, where you can reset a password or delete an account, and exports the account list (without password hashes) as CSV.
+- **Admin panel** (`/admin`): schedule slots, timer, questions-per-quiz, leaderboard reveal, CSV backup/restore, add/edit/delete scores. It also shows registered accounts, where you can reset a password or delete an account (which also removes that person's quiz result and any in-progress attempt), and exports the account list (without password hashes) as CSV.
 - **Passwords** are stored only as salted PBKDF2-SHA256 hashes.
 - **Schedule defaults to OFF**, so a fresh install is playable by anyone. Turn enforcement ON and enter real slots to run a timed event; no event dates are baked into the code.
 - **Failed logins are rate-limited** per IP/username, and admin passcode attempts per IP.

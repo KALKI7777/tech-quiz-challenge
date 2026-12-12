@@ -63,6 +63,18 @@
 
 <hr class="divider">
 
+<h3>Questions per Quiz</h3>
+<p style="color:var(--text-muted); font-size:0.9rem;">Applies to participants who start after you change it. Questions are still drawn in the same category mix. Existing results keep the score and total they were recorded with.</p>
+<form method="post" action="/admin/questions" style="max-width:300px; display:flex; gap:10px; align-items:end;">
+    <div class="field" style="margin-bottom:0;">
+        <label for="questions">Questions per quiz (1&ndash;{{ max_questions }})</label>
+        <input type="number" id="questions" name="questions" min="1" max="{{ max_questions }}" value="{{ questions_per_quiz }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Update Count</button>
+</form>
+
+<hr class="divider">
+
 <h3>Backup &amp; Restore</h3>
 <p style="color:var(--text-muted); font-size:0.9rem;">Results and accounts live in MongoDB Atlas, which survives restarts. Download a copy during the event anyway, and restore results here if you ever need to. Imports must come from this edition ({{ questions_per_quiz }} questions).</p>
 <a href="/admin/export.csv" class="btn btn-secondary">Download results (CSV)</a>
@@ -96,7 +108,7 @@
         <button type="submit" class="btn btn-primary">Reset password</button>
     </form>
     <form method="post" action="/admin/users/{{ u.username }}/delete" style="margin-top:8px;"
-          onsubmit="return confirm('Delete account @{{ u.username }}? They will need to register again.');">
+          onsubmit="return confirm('Delete account @{{ u.username }}? Their quiz result and any in-progress attempt will be deleted too. They will need to register again.');">
         <button type="submit" class="btn btn-secondary">Delete account</button>
     </form>
 </details>
